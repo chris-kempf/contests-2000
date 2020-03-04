@@ -4,5 +4,6 @@
 	<classpathentry kind="src" path="src"/>
 	<classpathentry combineaccessrules="false" kind="src" path="/Contests"/>
 	<classpathentry combineaccessrules="false" kind="src" path="/Geo"/>
+	<classpathentry combineaccessrules="false" kind="src" path="/Maths"/>
 	<classpathentry kind="output" path="bin"/>
 </classpath>
