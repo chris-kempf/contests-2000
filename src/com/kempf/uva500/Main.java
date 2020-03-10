@@ -26,10 +26,16 @@ class Main {
 				if ( line == null || line.trim().isEmpty() ) {
 					break;
 				}
+
+				lines.add( line );
 			}
 		}
 
 		System.out.print( buffer );
+	}
+
+	private void formatTable( List<String> lines ) {
+
 	}
 
 	public static void main( String args[] ) throws IOException {

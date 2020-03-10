@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.text.DecimalFormat;
 import java.util.StringTokenizer;
 
 class Main {
@@ -11,34 +12,36 @@ class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
+		DecimalFormat f = new DecimalFormat( "0.000000" );
 		InputReader reader = new InputReader( System.in );
 		int T = reader.nextInt();
 
 		for ( int t = 0; t < T; ++t ) {
+			if ( t > 0 ) {
+				buffer.append( '\n' );
+			}
 			double B = reader.nextDouble();
 			double H = reader.nextDouble();
 
-			double c = 0.0;
-			double hyp = Math.sqrt( ( B / 2 ) * ( B / 2 ) + H * H );
-			double theta = Math.asin( H / hyp );
-			double r = H;
+			double L = Math.sqrt( H * H + B * B / 4 );
+			double R = B * H / ( 2 * L + B );
+			double h = H;
+			double r = R;
 
-			while ( r > 1e-6 ) {
-				double a = Math.sqrt( ( B / 2 ) * ( B / 2 ) + H * H );
-				r = ( B / 2 ) * Math.sqrt( ( 2 * a - B ) / ( 2 * a + B ) );
-
-				if ( Math.abs( r - EPS ) < EPS ) {
-					break;
-				}
-				c += 2 * Math.PI * r;
-
-				H -= 2 * r;
-				B = Math.tan( theta ) * H;
+			while ( r >= EPS ) {
+				h -= 2 * r;
+				r = h / H * R;
 			}
 
-			buffer.append( String.format( "%######.6f", c ) ).append( '\n' );
+			String ans = f.format( round6( ( H - h ) * Math.PI ) );
+			buffer.append( String.format( "%13s", ans ) ).append( '\n' );
 		}
+
 		System.out.print( buffer );
+	}
+
+	private double round6( double n ) {
+		return Math.round( n * 1e6 ) / 1e6;
 	}
 
 	public static void main( String args[] ) throws IOException {
