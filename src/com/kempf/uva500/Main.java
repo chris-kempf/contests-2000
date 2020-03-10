@@ -9,6 +9,10 @@ import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
+	private static final char BAR = (char) 179;
+	private static final char LEFT_TOP = (char) 218;
+	private static final char LEFT_BOTTOM = (char) 218;
+
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -35,6 +39,36 @@ class Main {
 	}
 
 	private void formatTable( List<String> lines ) {
+		Column[] cs = new Column[ 300 ];
+		int cols = 0;
+
+		for ( String line : lines ) {
+			line = line.trim();
+
+			if ( line.charAt( 0 ) == BAR ) {
+				line = line.substring( 1, line.length() - 2 );
+				String[] parsed = line.split( "|" );
+
+				for ( int p = 0; p < parsed.length; ++p ) {
+					String cur = parsed[p].trim();
+
+					Column col = cs[p];
+					if ( col == null ) {
+						cs[p] = col;
+					}
+					
+					col.width = Math.max( col.width, cur.length() );
+				}
+			}
+		}
+	}
+
+	private static class Column {
+		private int width;
+
+		public Column( int width ) {
+			this.width = width;
+		}
 
 	}
 
