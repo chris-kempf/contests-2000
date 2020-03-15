@@ -37,7 +37,6 @@ class Main {
 	private static class Compressor {
 		private static final String END = "end.";
 		private static Map<String, String> keywords = new HashMap<>();
-		private static Set<Character> progChars = new HashSet<>();
 
 		private Map<String, String> variables = new HashMap<>();
 		private StringBuilder buffer = new StringBuilder( 256 );
@@ -126,25 +125,6 @@ class Main {
 			keywords.put( "downto", "&13" );
 			keywords.put( "function", "&14" );
 			keywords.put( "procedure", "&15" );
-
-			progChars.add( ';' );
-			progChars.add( ':' );
-			progChars.add( '=' );
-			progChars.add( '\'' );
-			progChars.add( '/' );
-			progChars.add( '(' );
-			progChars.add( ')' );
-			progChars.add( '-' );
-			progChars.add( '+' );
-			progChars.add( '*' );
-			progChars.add( '[' );
-			progChars.add( ']' );
-			progChars.add( '{' );
-			progChars.add( '}' );
-			progChars.add( '<' );
-			progChars.add( '>' );
-			progChars.add( '\"' );
-			progChars.add( ',' );
 		}
 
 	}
