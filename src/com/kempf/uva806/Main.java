@@ -24,6 +24,10 @@ class Main {
 				break;
 			}
 
+			if ( image > 1 ) {
+				buffer.append( '\n' );
+			}
+			
 			buffer.append( "Image " ).append( image++ ).append( '\n' );
 			if ( N > 0 ) {
 				char[][] grid = new char[ N ][];
@@ -42,8 +46,6 @@ class Main {
 				}
 				toGrid( -N, leaves );
 			}
-
-			buffer.append( '\n' );
 		}
 
 		System.out.print( buffer );
@@ -57,7 +59,9 @@ class Main {
 		Collections.sort( leaves );
 		if ( leaves.size() > 0 ) {
 			for ( int i = 0, lim = leaves.size(); i < lim; ++i ) {
-				if ( i > 0 ) {
+				if ( i % 12 == 0 && i > 0 ) {
+					buffer.append( '\n' );
+				} else if ( i > 0 ) {
 					buffer.append( ' ' );
 				}
 
