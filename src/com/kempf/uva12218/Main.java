@@ -31,7 +31,7 @@ class Main {
 
 		int T = reader.nextInt();
 		StringBuilder cur = new StringBuilder();
-		Set<String> usedKeys = new HashSet<>();
+		Set<String> usedKeys = new HashSet<>(); 
 
 		for ( int t = 0; t < T; ++t ) {
 			String nums = reader.next();
