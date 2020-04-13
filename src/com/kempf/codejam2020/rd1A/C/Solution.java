@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.stream.Collectors;
 
@@ -25,7 +27,7 @@ class Solution {
 			Dancer[][] floor = new Dancer[ R ][ C ];
 			for ( int r = 0; r < R; ++r ) {
 				for ( int c = 0; c < C; ++c ) {
-					floor[r][c] = new Dancer( reader.nextLong() );
+					floor[r][c] = new Dancer( reader.nextLong(), r, c );
 					alive.add( floor[r][c] );
 				}
 			}
@@ -49,17 +51,23 @@ class Solution {
 
 	private void dance( List<Dancer> alive ) {
 		boolean keepGoing = true;
+		long skillAlive = alive.stream().mapToLong( d -> d.skill ).sum();
 		long skill = 0;
+		Set<Dancer> ds = new HashSet<>();
 
 		while ( keepGoing ) {
+			ds.clear();
 			keepGoing = false;
-			skill += alive.stream().mapToLong( d -> d.skill ).sum();
+			skill += skillAlive;
 
 			for ( Dancer d : alive ) {
-				d.eliminate();
+				if ( d.eliminate() ) {
+					skillAlive -= d.skill;
+					d.addNeighbors( ds );
+				}
 			}
 
-			relinkNeighbors( alive );
+			relinkNeighbors( ds );
 			List<Dancer> aliveAfterRound = alive.stream().filter( d -> !d.eliminated ).collect( Collectors.toList() );
 			keepGoing = alive.size() != aliveAfterRound.size();
 			alive = aliveAfterRound;
@@ -68,8 +76,12 @@ class Solution {
 		buffer.append( skill ).append( '\n' );
 	}
 
-	private void relinkNeighbors( List<Dancer> aliveAfterRound ) {
+	private void relinkNeighbors( Set<Dancer> aliveAfterRound ) {
 		for ( Dancer d : aliveAfterRound ) {
+			if ( d.eliminated ) {
+				continue;
+			}
+
 			while ( d.above != null && d.above.eliminated ) {
 				d.above = d.above.above;
 			}
@@ -97,6 +109,8 @@ class Solution {
 	}
 
 	private static class Dancer {
+		private int r;
+		private int c;
 		private long skill;
 		private boolean eliminated;
 		private Dancer above;
@@ -104,11 +118,31 @@ class Solution {
 		private Dancer below;
 		private Dancer left;
 
-		public Dancer( long skill ) {
+		public Dancer( long skill, int r, int c ) {
 			this.skill = skill;
+			this.r = r;
+			this.c = c;
 		}
 
-		public void eliminate() {
+		public void addNeighbors( Set<Dancer> ds ) {
+			if ( above != null ) {
+				ds.add( above );
+			}
+
+			if ( right != null ) {
+				ds.add( right );
+			}
+
+			if ( below != null ) {
+				ds.add( below );
+			}
+
+			if ( left != null ) {
+				ds.add( left );
+			}
+		}
+
+		public boolean eliminate() {
 			long ns = 0;
 			long total = 0;
 
@@ -132,8 +166,34 @@ class Solution {
 				++ns;
 			}
 
-			eliminated = ns * skill < total;
+			return eliminated = ns * skill < total;
 		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + c;
+			result = prime * result + r;
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			Dancer other = (Dancer) obj;
+			if ( c != other.c )
+				return false;
+			if ( r != other.r )
+				return false;
+			return true;
+		}
+
 	}
 
 	public static void main( String args[] ) throws IOException {
