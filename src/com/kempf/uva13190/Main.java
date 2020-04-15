@@ -14,6 +14,21 @@ class Main {
 		InputReader reader = new InputReader( System.in );
 		int T = reader.nextInt();
 
+		for ( int t = 0; t < T; ++t ) {
+			int M = reader.nextInt();
+			int doses = reader.nextInt();
+			PriorityQueue<Medicine> q = getPQ( M, reader );
+
+			while ( doses > 0 ) {
+				Medicine m = q.remove();
+
+				buffer.append( m.next ).append( ' ' ).append( m.name ).append( '\n' );
+				m.next += m.interval;
+				--doses;
+				q.add( m );
+			}
+		}
+
 		System.out.print( buffer );
 	}
 
@@ -21,9 +36,11 @@ class Main {
 		PriorityQueue<Medicine> q = new PriorityQueue<Medicine>();
 
 		for ( int m = 0; m < M; ++m ) {
-			int interval = reader.nextInt();
 			String name = reader.next();
+			int interval = reader.nextInt();
+			q.add( new Medicine( name, m, interval, interval ) );
 		}
+
 		return q;
 	}
 
