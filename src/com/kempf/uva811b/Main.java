@@ -1,0 +1,1138 @@
+package com.kempf.uva811b;
+
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Set;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.stream.Collectors;
+import java.util.Stack;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.StringTokenizer;
+import java.util.Map;
+import java.io.BufferedReader;
+import java.util.Comparator;
+import java.util.Collections;
+import java.io.InputStream;
+
+class Main {
+	private static int[] masks;
+	static {
+		masks = new int[ 17 ];
+		masks[0] = 1;
+		for ( int i = 1; i < masks.length; ++i ) {
+			masks[i] = masks[i - 1] << 1;
+		}
+	}
+	private StringBuilder buffer = new StringBuilder( 16384 );
+	private ConvexHull huller = new StackBasedConvexHull();
+	private Point[] ps;
+	private int[] vs;
+	private int[] lens;
+
+	void solve() throws IOException {
+		InputReader reader = new InputReader( System.in );
+		int P;
+		int serial = 1;
+		while ( ( P = reader.nextInt() ) != 0 ) {
+			if ( serial > 1 ) {
+				buffer.append( '\n' );
+			}
+			ps = new Point[ P ];
+			vs = new int[ P ];
+			lens = new int[ P ];
+			for ( int p = 0; p < P; ++p ) {
+				ps[p] = PointFactory.point( reader.nextInt(), reader.nextInt() );
+				vs[p] = reader.nextInt();
+				lens[p] = reader.nextInt();
+			}
+			getBestHull( serial++ );
+		}
+		System.out.print( buffer );
+	}
+
+	private void getBestHull( int serial ) {
+		Set<Integer> indexes = new HashSet<>();
+		List<Point> hullPoints = new ArrayList<>();
+		int bestVal = Integer.MAX_VALUE;
+		Set<Integer> bestIndexes = new HashSet<>();
+		double extra = 0.0;
+		for ( int i = 1, lim = masks[ps.length]; i < lim; ++i ) {
+			indexes.clear();
+			hullPoints.clear();
+			for ( int j = 0; j < ps.length; ++j ) {
+				if ( ( i & masks[j] ) == masks[j] ) {
+					indexes.add( j );
+					hullPoints.add( ps[j] );
+				}
+			}
+			ConvexPolygon hull = huller.getHull( hullPoints );
+			double perimeter = hull.perimeter();
+			int v = sumUnused( indexes, vs );
+			double len = sumUnused( indexes, lens );
+			if ( len > perimeter || Math.abs( len - perimeter ) < 1e-8 ) {
+				if ( v < bestVal || ( v == bestVal && hullPoints.size() > bestIndexes.size() ) ) {
+					bestVal = v;
+					bestIndexes = new HashSet<>( indexes );
+					extra = len - perimeter;
+				}
+			}
+		}
+		output( serial, bestIndexes, extra );
+	}
+
+	private void output( int serial, Set<Integer> bestIndexes, double extra ) {
+		buffer.append( "Forest " ).append( serial ).append( '\n' );
+		buffer.append( "Cut these trees:" );
+		for ( int p = 0; p < ps.length; ++p ) {
+			if ( !bestIndexes.contains( p ) ) {
+				buffer.append( ' ' ).append( p + 1 );
+			}
+		}
+		buffer.append( '\n' );
+		buffer.append( String.format( "Extra wood: %.2f\n", extra ) );
+	}
+
+	private int sumUnused( Set<Integer> used, int[] vs ) {
+		int sum = 0;
+		for ( int p = 0; p < ps.length; ++p ) {
+			if ( !used.contains( p ) ) {
+				sum += vs[p];
+			}
+		}
+		return sum;
+	}
+
+	/**
+	  * @since Apr 12, 2017
+	  * @author anacharis
+	  */
+	private static class ConvexPolygon extends Polygon {
+		private Orientation orientation;
+
+		public ConvexPolygon( List<Point> points ) {
+			this( points, Orientation.CounterClockwise );
+		}
+
+		public ConvexPolygon( List<Point> points, Orientation orientation ) {
+			super( points );
+			this.orientation = orientation;
+		}
+
+	}
+
+	/**
+	 * @since Jul 3, 2016 5:16:53 PM
+	 * @author anacharis
+	 */
+	public interface Point {
+		public int getXi();
+
+		public int getYi();
+
+		public double getXd();
+
+		public double getYd();
+
+		public double getDistance( Point other );
+
+		public double getManhattanDistance( Point other );
+
+		public double getR();
+
+		public double getTheta();
+
+		public Point midPoint( Point other );
+	}
+
+	/**
+	 * @since Jul 4, 2016 11:18:03 AM
+	 * @author anacharis
+	 */
+	private static class PointCollection {
+		public static PointCollection fromCollection( Collection<Point> pts ) {
+			return new PointCollection( new ArrayList<Point>( pts ) );
+		}
+
+		public static PointCollection fromPoints( Point... pts ) {
+			return new PointCollection( new ArrayList<Point>( Arrays.asList( pts ) ) );
+		}
+
+		private List<Point> points;
+
+		private PointCollection( List<Point> points ) {
+			this.points = points;
+		}
+
+		public List<Point> getPoints( Orientation orientation ) {
+			List<Point> counterClockwise = sortCounterClockwise();
+			if ( orientation == Orientation.Clockwise ) {
+				Collections.reverse( counterClockwise );
+			}
+			return counterClockwise;
+		}
+
+		private List<Point> sortCounterClockwise() {
+			List<Point> copy = new ArrayList<Point>( points );
+			if ( points.size() < 2 ) {
+				return copy;
+			}
+			Point pivot = getLowestRightPoint();
+			copy.remove( pivot );
+			Collections.sort( copy, PointComparatorFactory.polarFromVirtualOrigin( pivot ) );
+			copy.add( 0, pivot );
+			return copy;
+		}
+
+		public Point getLowestRightPoint() {
+			if ( points.isEmpty() ) {
+				return null;
+			}
+			Point lowestRight = points.get( 0 );
+			for ( int i = 1, lim = points.size(); i < lim; ++i ) {
+				Point pt = points.get( i );
+				if ( pt.getYd() < lowestRight.getYd() ) {
+					lowestRight = pt;
+				} else if ( GeoUtil.effectivelyZero( Math.abs( pt.getYd() - lowestRight.getYd() ) ) && pt.getXd() > lowestRight.getXd() ) {
+					lowestRight = pt;
+				}
+			}
+			return lowestRight;
+		}
+
+	}
+
+	/**
+	 * @since Nov 5, 2016 9:41:58 PM
+	 * @author anacharis
+	 */
+	private static class Intersection {
+		private IntersectionType type;
+		private Object intersection;
+
+		public Intersection( IntersectionType type, Object intersection ) {
+			this.type = type;
+			this.intersection = intersection;
+		}
+
+		public IntersectionType getType() {
+			return type;
+		}
+
+	}
+
+	/**
+	 * @since Sep 25, 2016 8:54:52 PM
+	 * @author anacharis
+	 */
+	private static class StackBasedConvexHull implements ConvexHull {
+		public ConvexPolygon getHull( Collection<Point> points ) {
+			PointCollection ptCollection = PointCollection.fromCollection( points );
+			List<Point> pointList = ptCollection.getPoints( Orientation.CounterClockwise );
+			if ( points.size() < 3 ) {
+				return new ConvexPolygon( new ArrayList<Point>( pointList ), Orientation.CounterClockwise );
+			}
+			Stack<Point> convexHull = new Stack<Point>();
+			convexHull.push( pointList.get( 0 ) );
+			convexHull.push( pointList.get( 1 ) );
+			for ( int idx = 2, lim = pointList.size(); idx <= lim; ++idx ) {
+				Point top = convexHull.pop();
+				while ( convexHull.size() > 0 && counterClockwiseTurn( convexHull.peek(), top, pointList.get( idx % lim ) ) <= 0 ) {
+					top = convexHull.pop();
+				}
+				convexHull.push( top );
+				convexHull.push( pointList.get( idx % lim ) );
+			}
+			return buildPolygon( convexHull );
+		}
+
+		private ConvexPolygon buildPolygon( Collection<Point> hull ) {
+			PointCollection ptCollection = PointCollection.fromCollection( new HashSet<Point>( hull ) );
+			return new ConvexPolygon( ptCollection.getPoints( Orientation.CounterClockwise ), Orientation.CounterClockwise );
+		}
+
+		private int counterClockwiseTurn( Point a, Point b, Point c ) {
+			double area = ( b.getXd() - a.getXd() ) * ( c.getYd() - a.getYd() ) - ( b.getYd() - a.getYd() ) * ( c.getXd() - a.getXd() );
+			if ( GeoUtil.effectivelyZero( area ) ) {
+				return 0;
+			} else if ( area > 0 ) {
+				return 1;
+			} else {
+				return -1;
+			}
+		}
+	}
+
+	/**
+	 * @since Jul 9, 2016 1:53:27 PM
+	 * @author anacharis
+	 */
+	private static class GeoUtil {
+		public static double DEFAULT_EPS = 1e-6;
+
+		public static boolean effectivelyZero( double x, double eps ) {
+			return Math.abs( x ) < eps;
+		}
+
+		public static boolean effectivelyZero( double x ) {
+			return effectivelyZero( x, DEFAULT_EPS );
+		}
+
+		public static boolean equals( double a, double b ) {
+			return equals( a, b, DEFAULT_EPS );
+		}
+
+		public static boolean equals( double a, double b, double eps ) {
+			return Math.abs( a - b ) < eps;
+		}
+
+		public static double crossProduct( Point p1, Point p2 ) {
+			return p1.getXd() * p2.getYd() - p2.getXd() * p1.getYd();
+		}
+
+		public static double triangleArea( Point a, Point b, Point c ) {
+			return Math.abs( ( b.getXd() - a.getXd() ) * ( c.getYd() - a.getYd() ) - ( b.getYd() - a.getYd() ) * ( c.getXd() - a.getXd() ) ) / 2.0;
+		}
+	}
+
+	/**
+	  * @since May 31, 2017
+	  * @author anacharis
+	  */
+	public interface ConvexHull {
+		public ConvexPolygon getHull( Collection<Point> points );
+	}
+
+	/**
+	  * @since Apr 23, 2017
+	  * @author anacharis
+	  */
+	private static enum IntersectionType {
+		Point, Segment, Line, None
+	}
+
+	/**
+	 * @since Nov 6, 2016 12:59:51 AM
+	 * @author anacharis
+	 */
+	private static class Line {
+		public static Intersection pointIntersection( Line a, Line b ) {
+			if ( a.vertical() && b.horizontal() ) {
+				return new Intersection( IntersectionType.Point, PointFactory.point( a.getXIntercept(), b.getYIntercept() ) );
+			} else if ( a.horizontal() && b.vertical() ) {
+				return new Intersection( IntersectionType.Point, PointFactory.point( a.getYIntercept(), b.getXIntercept() ) );
+			} else if ( a.horizontal() ) {
+				return new Intersection( IntersectionType.Point,
+						PointFactory.point( ( a.getYIntercept() - b.getYIntercept() ) / b.getSlope(), a.getYIntercept() ) );
+			} else if ( a.vertical() ) {
+				return new Intersection( IntersectionType.Point, PointFactory.point( a.getXIntercept(), b.fx( a.getXIntercept() ) ) );
+			} else if ( b.horizontal() ) {
+				return new Intersection( IntersectionType.Point,
+						PointFactory.point( ( b.getYIntercept() - a.getYIntercept() ) / a.getSlope(), b.getYIntercept() ) );
+			} else if ( b.vertical() ) {
+				return new Intersection( IntersectionType.Point, PointFactory.point( b.getXIntercept(), a.fx( b.getXIntercept() ) ) );
+			}
+			double x = ( a.getYIntercept() - b.getYIntercept() ) / ( b.getSlope() - a.getSlope() );
+			double y = a.fx( x );
+			return new Intersection( IntersectionType.Point, PointFactory.point( x, y ) );
+		}
+
+		public static Line fromSegment( Segment segment ) {
+			if ( segment.horizontal() ) {
+				return new Line( 0, segment.getPoint1().getYd(), Double.NaN );
+			} else if ( segment.vertical() ) {
+				return new Line( Double.NaN, Double.NaN, segment.getPoint1().getXd() );
+			} else {
+				double slope = ( segment.getPoint1().getYd() - segment.getPoint2().getYd() )
+						/ ( segment.getPoint1().getXd() - segment.getPoint2().getXd() );
+				return fromPointSlope( segment.getPoint1(), slope );
+			}
+		}
+
+		public static Line fromStandardForm( double A, double B, double C ) {
+			if ( GeoUtil.effectivelyZero( B ) ) {
+				return new Line( Double.NaN, Double.NaN, C / A );
+			} else if ( GeoUtil.effectivelyZero( A ) ) {
+				return new Line( 0, C / B, Double.NaN );
+			}
+			double slope = -A / B;
+			double yIntercept = C / B;
+			double xIntercept = -yIntercept / slope;
+			return new Line( slope, yIntercept, xIntercept );
+		}
+
+		public static Line fromPointSlope( Point point, double slope ) {
+			double yIntercept = -slope * point.getXd() + point.getYd();
+			double xIntercept = -yIntercept / slope;
+			return new Line( slope, yIntercept, xIntercept );
+		}
+
+		private double slope;
+		private double yIntercept;
+		private double xIntercept;
+
+		public Line( double slope, double yIntercept, double xIntercept ) {
+			this.slope = slope;
+			this.yIntercept = yIntercept;
+			this.xIntercept = xIntercept;
+		}
+
+		public double getSlope() {
+			return slope;
+		}
+
+		public double getYIntercept() {
+			return yIntercept;
+		}
+
+		public double getXIntercept() {
+			return xIntercept;
+		}
+
+		public double fx( double x ) {
+			return slope * x + yIntercept;
+		}
+
+		public boolean vertical() {
+			return Double.isNaN( slope );
+		}
+
+		public boolean horizontal() {
+			return Double.isNaN( xIntercept );
+		}
+
+		public boolean onLine( Point point ) {
+			return GeoUtil.equals( fx( point.getXd() ), point.getYd() );
+		}
+	}
+
+	/**
+	  * @since May 14, 2017
+	  * @author anacharis
+	  */
+	private static class InputReader {
+		private BufferedReader reader;
+		private StringTokenizer tokenizer;
+
+		public InputReader( InputStream stream ) {
+			reader = new BufferedReader( new InputStreamReader( stream ) );
+			tokenizer = null;
+		}
+
+		public String next() {
+			while ( tokenizer == null || !tokenizer.hasMoreTokens() ) {
+				try {
+					tokenizer = new StringTokenizer( reader.readLine() );
+				} catch ( Throwable e ) {
+					return null;
+				}
+			}
+			return tokenizer.nextToken();
+		}
+
+		public int nextInt() {
+			String next = next();
+			if ( next == null ) {
+				return -1;
+			}
+			return Integer.parseInt( next );
+		}
+	}
+
+	/**
+	 * @since Jul 3, 2016 6:19:54 PM
+	 * @author anacharis
+	 */
+	private static class PointComparatorFactory {
+		private static Comparator<Point> xComparator = new XCoordPointComparator();
+		private static Comparator<Point> yComparator = new YCoordPointComparator();
+		private static Comparator<Point> polarFromOrigin = new PolarPointComparator();
+		private static Comparator<Point> polarFromOriginBreakTies = new PolarPointComparatorBreakTiesByClosest();
+
+		public static Comparator<Point> x() {
+			return xComparator;
+		}
+
+		public static Comparator<Point> y() {
+			return yComparator;
+		}
+
+		public static Comparator<Point> polar() {
+			return polarFromOrigin;
+		}
+
+		public static Comparator<Point> polarBreakTiesByClosenessToOrigin() {
+			return polarFromOriginBreakTies;
+		}
+
+		public static Comparator<Point> polarFromVirtualOrigin( Point origin ) {
+			return new PolarCoordComparatorFromPivot( origin );
+		}
+
+		private static class PolarPointComparator implements Comparator<Point> {
+			@Override
+			public int compare( Point o1, Point o2 ) {
+				return Double.compare( o1.getTheta(), o2.getTheta() );
+			}
+		}
+
+		private static class PolarPointComparatorBreakTiesByClosest implements Comparator<Point> {
+			@Override
+			public int compare( Point o1, Point o2 ) {
+				int comp = compareDoublesWithEps( o1.getTheta(), o2.getTheta(), 1e-8 );
+				if ( comp != 0 ) {
+					return comp;
+				}
+				long d1 = getDistFromOrigin( o1.getXi(), o1.getYi() );
+				long d2 = getDistFromOrigin( o2.getXi(), o2.getYi() );
+				if ( d1 < d2 ) {
+					return -1;
+				} else if ( d1 == d2 ) {
+					return 0;
+				} else {
+					return 1;
+				}
+			}
+
+			private long getDistFromOrigin( long x, long y ) {
+				return x * x + y * y;
+			}
+
+			private int compareDoublesWithEps( double d1, double d2, double eps ) {
+				double dif = Math.abs( d1 - d2 );
+				if ( dif < eps ) {
+					return 0;
+				}
+				return Double.compare( d1, d2 );
+			}
+		}
+
+		/**
+		 * TODO - I don't think this one works properly - look into what I am trying to do here
+		 *
+		 */
+		private static class PolarCoordComparatorFromPivot implements Comparator<Point> {
+			private Point origin;
+
+			public PolarCoordComparatorFromPivot( Point origin ) {
+				this.origin = origin;
+			}
+
+			@Override
+			public int compare( Point o1, Point o2 ) {
+				if ( o1.getYd() == origin.getYd() && o2.getYd() == origin.getYd() ) {
+					return Double.compare( o1.getXd(), o2.getXd() );
+				} else if ( o1.getYd() == origin.getYd() ) {
+					return 1;
+				} else if ( o2.getYd() == origin.getYd() ) {
+					return -1;
+				}
+				int comp = compareDoublesWithEps( cotan( o1 ), cotan( o2 ), 1e-8 );
+				if ( comp != 0 ) {
+					return comp;
+				}
+				return Double.compare( dist( o1 ), dist( o2 ) );
+			}
+
+			private double dist( Point p ) {
+				return Math.sqrt( Math.pow( p.getXd() - origin.getXd(), 2.0 ) + Math.pow( p.getYd() - origin.getYd(), 2.0 ) );
+			}
+
+			private int compareDoublesWithEps( double d1, double d2, double eps ) {
+				double dif = Math.abs( d1 - d2 );
+				if ( dif < eps ) {
+					return 0;
+				}
+				return Double.compare( d1, d2 );
+			}
+
+			private double cotan( Point o1 ) {
+				return -( o1.getXd() - origin.getXd() ) / ( o1.getYd() - origin.getYd() );
+			}
+		}
+
+		private static class XCoordPointComparator implements Comparator<Point> {
+			@Override
+			public int compare( Point o1, Point o2 ) {
+				return Double.compare( o1.getXd(), o2.getXd() );
+			}
+		}
+
+		private static class YCoordPointComparator implements Comparator<Point> {
+			@Override
+			public int compare( Point o1, Point o2 ) {
+				return Double.compare( o1.getYd(), o2.getYd() );
+			}
+		}
+	}
+
+	/**
+	  * @since Apr 19, 2017
+	  * @author anacharis
+	  */
+	private static class SimplePolygon extends Polygon {
+		/**
+		 * Segments must form simple ( non-self-intersecting ) polygon 
+		 * @param segs
+		 * @return
+		 */
+		public static SimplePolygon fromSegments( List<Segment> segs ) {
+			Map<Point, List<Segment>> pointToSeg = segs
+					.stream()
+					.map( s -> new PointToSegment[] { new PointToSegment( s.getPoint1(), s ), new PointToSegment( s.getPoint2(), s ) } )
+					.flatMap( Arrays::stream )
+					.collect( Collectors.groupingBy( PointToSegment::getPoint,
+							Collectors.mapping( PointToSegment::getSegment, Collectors.toList() ) ) );
+			List<Point> points = new ArrayList<Point>();
+			Segment seg = segs.get( 0 );
+			Point pt = seg.getPoint1();
+			do {
+				points.add( pt );
+				Point next = seg.otherPoint( pt );
+				pointToSeg.get( pt ).remove( seg );
+				pointToSeg.get( next ).remove( seg );
+				pt = next;
+				seg = pointToSeg.get( pt ).stream().findFirst().orElse( null );
+			} while ( seg != null );
+			return new SimplePolygon( points );
+		}
+
+		public static SimplePolygon fromPoints( List<Point> pts ) {
+			return new SimplePolygon( pts );
+		}
+
+		protected SimplePolygon( List<Point> points ) {
+			super( points );
+		}
+
+		private static class PointToSegment {
+			private Point point;
+			private Segment segment;
+
+			public PointToSegment( Point point, Segment segment ) {
+				this.point = point;
+				this.segment = segment;
+			}
+
+			public Point getPoint() {
+				return point;
+			}
+
+			public Segment getSegment() {
+				return segment;
+			}
+		}
+	}
+
+	/**
+	  * @since Apr 26, 2017
+	  * @author anacharis
+	  */
+	private static enum Orientation {
+		Clockwise, CounterClockwise
+	}
+
+	/**
+	 * @since Jul 27, 2016 8:41:33 PM
+	 * @author anacharis
+	 */
+	private static class Segment {
+		public static Segment translateVertical( Segment seg ) {
+			return Segment.translateRadians( seg, getVerticalRotationAngleRadians( seg ) );
+		}
+
+		public static double getVerticalRotationAngleRadians( Segment seg ) {
+			double angleToX = seg.angleWithXAxisInRadians();
+			if ( angleToX < 0 ) {
+				return AngleMeasure.RADS_PER_90 + angleToX + AngleMeasure.RADS_PER_180;
+			} else {
+				return -( ( Math.PI / 2 ) - angleToX );
+			}
+		}
+
+		public static Segment translateHorizontal( Segment seg ) {
+			return Segment.translateRadians( seg, getHorizontalRotationAngleRadians( seg ) );
+		}
+
+		public static double getHorizontalRotationAngleRadians( Segment seg ) {
+			double angleToX = seg.angleWithXAxisInRadians();
+			if ( angleToX < 0 ) {
+				return AngleMeasure.RADS_PER_360 + angleToX;
+			} else {
+				return angleToX;
+			}
+		}
+
+		public static Segment translateRadians( Segment seg, double rads ) {
+			return new Segment( PointFactory.translateRadians( seg.getPoint1(), rads ), PointFactory.translateRadians( seg.getPoint2(), rads ) );
+		}
+
+		private Point p1;
+		private Point p2;
+		private Line containingLine;
+
+		public Segment( Point p1, Point p2 ) {
+			assign( p1, p2 );
+			initSpecials();
+		}
+
+		public double angleWithXAxisInRadians() {
+			if ( vertical() ) {
+				return AngleMeasure.Degrees.convert( 90 );
+			}
+			if ( horizontal() ) {
+				return 0;
+			}
+			double rise = p2.getYd() - p1.getYd();
+			double run = p2.getXd() - p1.getXd();
+			return Math.atan( rise / run );
+		}
+
+		public double shortestDistance( Point pt, double eps ) {
+			Point left = PointFactory.copy( p1 );
+			Point right = PointFactory.copy( p2 );
+			while ( Math.abs( left.getDistance( right ) ) > eps ) {
+				double distLeft = pt.getDistance( left );
+				double distRight = pt.getDistance( right );
+				Point mid = left.midPoint( right );
+				if ( distLeft < distRight ) {
+					right = mid;
+				} else {
+					left = mid;
+				}
+			}
+			return left.getDistance( pt );
+		}
+
+		public Point otherPoint( Point p ) {
+			if ( p1.equals( p ) ) {
+				return p2;
+			} else {
+				return p1;
+			}
+		}
+
+		public Line asLine() {
+			if ( containingLine == null ) {
+				containingLine = Line.fromSegment( this );
+			}
+			return containingLine;
+		}
+
+		public Point vector() {
+			return PointFactory.getVectorAB( p1, p2 );
+		}
+
+		public boolean horizontal() {
+			return GeoUtil.effectivelyZero( p1.getYd() - p2.getYd() );
+		}
+
+		public boolean vertical() {
+			return GeoUtil.effectivelyZero( p1.getXd() - p2.getXd() );
+		}
+
+		public boolean parallel( Segment other ) {
+			if ( this.vertical() && other.vertical() ) {
+				return true;
+			} else if ( this.vertical() && !other.vertical() || !this.vertical() && other.vertical() ) {
+				return false;
+			} else {
+				double m1 = this.asLine().getSlope();
+				double m2 = other.asLine().getSlope();
+				return GeoUtil.effectivelyZero( m1 - m2 );
+			}
+		}
+
+		public Point getPoint1() {
+			return p1;
+		}
+
+		public Point getPoint2() {
+			return p2;
+		}
+
+		public double length() {
+			return Math.sqrt( ( p1.getXd() - p2.getXd() ) * ( p1.getXd() - p2.getXd() ) + ( p1.getYd() - p2.getYd() ) * ( p1.getYd() - p2.getYd() ) );
+		}
+
+		/**
+		 * For vertical segments, we want the lower point to be stored in p1
+		 * For horizontal segments, we want the left point to be stored in p1
+		 */
+		private void initSpecials() {
+			if ( vertical() && p1.getYd() > p2.getYd() ) {
+				assign( p2, p1 );
+			} else if ( horizontal() && p1.getXd() > p2.getXd() ) {
+				assign( p2, p1 );
+			} else if ( p1.getXd() > p2.getXd() ) {
+				assign( p2, p1 );
+			}
+		}
+
+		private void assign( Point p1, Point p2 ) {
+			this.p1 = p1;
+			this.p2 = p2;
+		}
+	}
+
+	/**
+	 * @since Jul 3, 2016 5:29:02 PM
+	 * @author anacharis
+	 */
+	private static class PointFactory {
+
+		public static Point point( int x, int y ) {
+			return new IntPoint( x, y );
+		}
+
+		public static Point point( double x, double y ) {
+			return new DoublePoint( x, y );
+		}
+
+		public static Point translateRadians( Point pt, double radians ) {
+			return point( Math.cos( radians ) * pt.getXd() + Math.sin( radians ) * pt.getYd(),
+					-Math.sin( radians ) * pt.getXd() + Math.cos( radians ) * pt.getYd() );
+		}
+
+		public static Point copy( Point progenitor ) {
+			if ( progenitor instanceof IntPoint ) {
+				return new IntPoint( (IntPoint) progenitor );
+			} else if ( progenitor instanceof DoublePoint ) {
+				return new DoublePoint( (DoublePoint) progenitor );
+			} else {
+				return new PolarPoint( (PolarPoint) progenitor );
+			}
+		}
+
+		public static Point getVectorAB( Point A, Point B ) {
+			return new DoublePoint( B.getXd() - A.getXd(), B.getYd() - A.getYd() );
+		}
+
+		private static abstract class AbstractPoint implements Point {
+			protected double xd;
+			protected double yd;
+			protected int xi;
+			protected int yi;
+			protected double r = Double.NaN;
+			protected double theta = Double.NaN;
+
+			public AbstractPoint() {}
+
+			public AbstractPoint( int x, int y ) {
+				this.xi = x;
+				this.yi = y;
+				this.xd = x;
+				this.yd = y;
+			}
+
+			public AbstractPoint( double x, double y ) {
+				this.xd = x;
+				this.yd = y;
+				initRoundedIntCoords();
+			}
+
+			@Override
+			public int getXi() {
+				return xi;
+			}
+
+			@Override
+			public int getYi() {
+				return yi;
+			}
+
+			@Override
+			public double getXd() {
+				return xd;
+			}
+
+			@Override
+			public double getYd() {
+				return yd;
+			}
+
+			@Override
+			public double getDistance( Point other ) {
+				return Math.sqrt( ( xd - other.getXd() ) * ( xd - other.getXd() ) + ( yd - other.getYd() ) * ( yd - other.getYd() ) );
+			}
+
+			@Override
+			public double getManhattanDistance( Point other ) {
+				return Math.abs( other.getXi() - this.getXi() ) + Math.abs( other.getYi() - this.getYi() );
+			}
+
+			@Override
+			public double getR() {
+				if ( Double.isNaN( r ) ) {
+					initPolar();
+				}
+				return r;
+			}
+
+			@Override
+			public double getTheta() {
+				if ( Double.isNaN( theta ) ) {
+					initPolar();
+				}
+				return theta;
+			}
+
+			@Override
+			public Point midPoint( Point other ) {
+				return new DoublePoint( ( this.getXd() + other.getXd() ) / 2.0, ( this.getYd() + other.getYd() ) / 2.0 );
+			}
+
+			protected void initRoundedIntCoords() {
+				xi = (int) Math.round( xd );
+				yi = (int) Math.round( yd );
+			}
+
+			protected void initCartesian() {
+				xd = r * Math.cos( theta );
+				yd = r * Math.sin( theta );
+				initRoundedIntCoords();
+			}
+
+			@SuppressWarnings( "incomplete-switch" )
+			protected void initPolar() {
+				if ( GeoUtil.effectivelyZero( xd ) && GeoUtil.effectivelyZero( yd ) ) {
+					return; // r and theta are 0.0
+				}
+				r = Math.sqrt( xd * xd + yd * yd );
+				if ( GeoUtil.effectivelyZero( xd ) ) {
+					theta = Math.PI / 2.0;
+					if ( yd < 0.0 ) {
+						theta += Math.PI;
+					}
+					return;
+				} else if ( GeoUtil.effectivelyZero( xd ) ) {
+					if ( xd < 0.0 ) {
+						theta = Math.PI;
+					}
+					return;
+				} else {
+					theta = Math.atan( (double) yd / (double) xd );
+				}
+				Quadrant quaddy = Quadrant.fromCoords( xd, yd );
+				switch ( quaddy ) {
+					case II :
+					case III :
+						theta += Math.PI;
+						break;
+					case IV :
+						theta += 2 * Math.PI;
+				}
+			}
+		}
+
+		private static class PolarPoint extends AbstractPoint {
+			public PolarPoint( PolarPoint progenitor ) {
+				this( progenitor.getR(), progenitor.getTheta() );
+			}
+
+			public PolarPoint( double r, double theta ) {
+				this.r = r;
+				this.theta = theta;
+				initCartesian();
+			}
+
+			@Override
+			public int hashCode() {
+				final int prime = 31;
+				int result = 1;
+				long temp;
+				temp = Double.doubleToLongBits( r );
+				result = prime * result + (int) ( temp ^ ( temp >>> 32 ) );
+				temp = Double.doubleToLongBits( theta );
+				result = prime * result + (int) ( temp ^ ( temp >>> 32 ) );
+				return result;
+			}
+
+			@Override
+			public boolean equals( Object obj ) {
+				if ( this == obj )
+					return true;
+				if ( obj == null )
+					return false;
+				if ( getClass() != obj.getClass() )
+					return false;
+				AbstractPoint other = (AbstractPoint) obj;
+				if ( Double.doubleToLongBits( r ) != Double.doubleToLongBits( other.r ) )
+					return false;
+				if ( Double.doubleToLongBits( theta ) != Double.doubleToLongBits( other.theta ) )
+					return false;
+				return true;
+			}
+		}
+
+		private static class DoublePoint extends AbstractPoint {
+			public DoublePoint( DoublePoint progenitor ) {
+				this( progenitor.getXd(), progenitor.getYd() );
+			}
+
+			public DoublePoint( double x, double y ) {
+				super( x, y );
+			}
+
+			@Override
+			public int hashCode() {
+				final int prime = 31;
+				int result = 1;
+				long temp;
+				temp = Double.doubleToLongBits( xd );
+				result = prime * result + (int) ( temp ^ ( temp >>> 32 ) );
+				temp = Double.doubleToLongBits( yd );
+				result = prime * result + (int) ( temp ^ ( temp >>> 32 ) );
+				return result;
+			}
+
+			@Override
+			public boolean equals( Object obj ) {
+				if ( this == obj )
+					return true;
+				if ( obj == null )
+					return false;
+				if ( getClass() != obj.getClass() )
+					return false;
+				AbstractPoint other = (AbstractPoint) obj;
+				if ( Double.doubleToLongBits( xd ) != Double.doubleToLongBits( other.xd ) )
+					return false;
+				if ( Double.doubleToLongBits( yd ) != Double.doubleToLongBits( other.yd ) )
+					return false;
+				return true;
+			}
+		}
+
+		private static class IntPoint extends AbstractPoint {
+			public IntPoint( IntPoint progenitor ) {
+				this( progenitor.getXi(), progenitor.getYi() );
+			}
+
+			public IntPoint( int x, int y ) {
+				super( x, y );
+			}
+
+			@Override
+			public int hashCode() {
+				final int prime = 31;
+				int result = 1;
+				result = prime * result + xi;
+				result = prime * result + yi;
+				return result;
+			}
+
+			@Override
+			public boolean equals( Object obj ) {
+				if ( this == obj )
+					return true;
+				if ( obj == null )
+					return false;
+				if ( getClass() != obj.getClass() )
+					return false;
+				AbstractPoint other = (AbstractPoint) obj;
+				if ( xi != other.xi )
+					return false;
+				if ( yi != other.yi )
+					return false;
+				return true;
+			}
+		}
+	}
+
+	/**
+	  * @since Apr 26, 2017
+	  * @author anacharis
+	  */
+	private static abstract class Polygon {
+		protected List<Point> points = new ArrayList<Point>();
+
+		protected Polygon( List<Point> points ) {
+			this.points = new ArrayList<Point>( points );
+		}
+
+		public double area() {
+			return Math.abs( signedArea() );
+		}
+
+		public double signedArea() {
+			double area = 0.0;
+			int j = points.size() - 1;
+			for ( int i = 0, lim = points.size(); i < lim; ++i ) {
+				area += ( ( points.get( j ).getXd() + points.get( i ).getXd() ) * ( points.get( j ).getYd() - points.get( i ).getYd() ) );
+				j = i;
+			}
+			return area / 2.0;
+		}
+
+		public double perimeter() {
+			double p = 0.0;
+			int j = points.size() - 1;
+			for ( int i = 0, lim = points.size(); i < lim; ++i ) {
+				p += points.get( j ).getDistance( points.get( i ) );
+				j = i;
+			}
+			return p;
+		}
+
+		private double isLeft( Point A, Point B, Point C ) {
+			return ( ( B.getXd() - A.getXd() ) * ( C.getYd() - A.getYd() ) - ( C.getXd() - A.getXd() ) * ( B.getYd() - A.getYd() ) );
+		}
+
+	}
+
+	/**
+	 * @since Jul 9, 2016 1:22:21 PM
+	 * @author anacharis
+	 */
+	private static enum Quadrant {
+		I, II, III, IV;
+
+		public static Quadrant fromCoords( double x, double y ) {
+			return fromCoords( x, y, GeoUtil.DEFAULT_EPS );
+		}
+
+		public static Quadrant fromCoords( double x, double y, double eps ) {
+			if ( GeoUtil.effectivelyZero( x, eps ) && GeoUtil.effectivelyZero( y, eps ) ) {
+				return Quadrant.I;
+			}
+			if ( x > 0 || GeoUtil.effectivelyZero( x, eps ) ) {
+				return y > 0 || GeoUtil.effectivelyZero( y, eps ) ? Quadrant.I : Quadrant.IV;
+			} else {
+				return y > 0 || GeoUtil.effectivelyZero( y, eps ) ? Quadrant.II : Quadrant.III;
+			}
+		}
+	}
+
+	/**
+	  * @since May 12, 2017
+	  * @author anacharis
+	  */
+	private static enum AngleMeasure {
+		Radians {
+			@Override
+			public double convert( double measure ) {
+				return DEGREES_PER_RAD * measure;
+			}
+		},
+		Degrees {
+			@Override
+			public double convert( double measure ) {
+				return RADS_PER_DEGREE * measure;
+			}
+		};
+
+		public abstract double convert( double measure );
+
+		public static final double RADS_PER_DEGREE = Math.PI / 180.0;
+		public static final double DEGREES_PER_RAD = 180.0 / Math.PI;
+		public static final double RADS_PER_360 = 2 * Math.PI;
+		public static final double RADS_PER_180 = Math.PI;
+		public static final double RADS_PER_90 = Math.PI / 2;
+	}
+
+	public static void main( String args[] ) throws IOException {
+		new Main().solve();
+	}
+}
