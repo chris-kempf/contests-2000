@@ -4,21 +4,33 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.Stack;
 import java.util.StringTokenizer;
 
 class Main {
+	private static Set<Integer> empty = new HashSet<>();
+
+	private Set<Integer> aux = new HashSet<>();
 	private StringBuilder buffer = new StringBuilder( 16384 );
-	private Stack<Set<Integer>> stack;
+	private Map<Set<Integer>, Integer> setToId = new HashMap<>();
+	private List<Set<Integer>> setIndices = new ArrayList<>();
+	private Stack<Integer> stack = new Stack<>();
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int T = reader.nextInt();
 
 		for ( int t = 0; t < T; ++t ) {
-			stack = new Stack<>();
+			setToId.clear();
+			setIndices.clear();
+			stack.clear();
+			
 			int ops = reader.nextInt();
 
 			for ( int i = 0; i < ops; ++i ) {
@@ -42,7 +54,7 @@ class Main {
 						break;
 				}
 
-				buffer.append( stack.peek().size() ).append( '\n' );
+				buffer.append( setIndices.get( stack.peek() ).size() ).append( '\n' );
 			}
 
 			buffer.append( "***\n" );
@@ -51,41 +63,56 @@ class Main {
 		System.out.print( buffer );
 	}
 
-	private void add() {
-		Set<Integer> s2 = stack.pop();
-		Set<Integer> s1 = stack.pop();
-
-		if ( s1.isEmpty() ) {
-			s2.add( 0 );
+	private int getSetId( Set<Integer> x ) {
+		if ( setToId.containsKey( x ) ) {
+			return setToId.get( x );
 		} else {
-			for ( int s : s1 ) {
-				s2.add( s + 1 );
-			}
+			Set<Integer> copy = new HashSet<>( x );
+			setIndices.add( copy );
+			setToId.put( copy, setIndices.size() - 1 );
+			return setIndices.size() - 1;
 		}
+	}
 
-		stack.push( s2 );
+	private void add() {
+		Set<Integer> s1 = setIndices.get( stack.pop() );
+		Set<Integer> s2 = setIndices.get( stack.pop() );
+
+		aux.clear();
+		aux.addAll( s2 );
+		aux.add( getSetId( s1 ) );
+
+		stack.push( getSetId( aux ) );
 	}
 
 	private void intersect() {
-		Set<Integer> s = stack.pop();
-		s.retainAll( stack.pop() );
-		stack.push( s );
+		Set<Integer> s1 = setIndices.get( stack.pop() );
+		Set<Integer> s2 = setIndices.get( stack.pop() );
+
+		aux.clear();
+		aux.addAll( s1 );
+		aux.retainAll( s2 );
+
+		stack.push( getSetId( aux ) );
 	}
 
 	private void union() {
-		Set<Integer> s = stack.pop();
-		s.addAll( stack.pop() );
-		stack.push( s );
+		Set<Integer> s1 = setIndices.get( stack.pop() );
+		Set<Integer> s2 = setIndices.get( stack.pop() );
+
+		aux.clear();
+		aux.addAll( s1 );
+		aux.addAll( s2 );
+
+		stack.push( getSetId( aux ) );
 	}
 
 	private void dup() {
-		Set<Integer> s = stack.peek();
-		Set<Integer> copy = new HashSet<>( s );
-		stack.push( copy );
+		stack.push( stack.peek() );
 	}
 
 	private void push() {
-		stack.push( new HashSet<>() );
+		stack.push( getSetId( empty ) );
 	}
 
 	private static enum Op {
