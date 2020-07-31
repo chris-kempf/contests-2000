@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.StringTokenizer;
 
@@ -34,16 +35,19 @@ class Main {
 			}
 
 			List<Integer> partialOrder = topper.computePartialOrdering( dag );
+			Collections.reverse( partialOrder );
 			seen = new int[ V ];
 			Arrays.fill( seen, -1 );
 
 			int troopers = 0;
 			for ( int v : partialOrder ) {
-				if ( seen[v] != -1 ) {
+				if ( seen[v] == -1 ) {
 					++troopers;
 					dfs( dag, v, troopers );
 				}
 			}
+
+			buffer.append( troopers ).append( '\n' );
 		}
 
 		System.out.print( buffer );
@@ -51,8 +55,12 @@ class Main {
 
 	private void dfs( DiGraph<Edge> G, int v, int trooper ) {
 		seen[v] = trooper;
-		
-		
+
+		for ( Edge e : G.adj( v ) ) {
+			if ( seen[e.to()] == -1 ) {
+				dfs( G, e.to(), trooper );
+			}
+		}
 	}
 
 	public static void main( String args[] ) throws IOException {
