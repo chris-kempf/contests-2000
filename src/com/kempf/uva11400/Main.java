@@ -24,7 +24,7 @@ class Main {
 			}
 
 			Arrays.sort( ls, ( a, b ) -> (int) ( a.volts - b.volts ) );
-			long best = Long.MAX_VALUE;
+			long best = Long.MAX_VALUE; 
 			long runningTotal = 0;
 
 			for ( int i = N - 1; i >= 0; --i ) {
