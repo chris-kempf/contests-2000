@@ -26,29 +26,32 @@ class Main {
 				switch ( contours.charAt( i ) ) {
 					case '/' :
 						++curHeight;
-						water += areaAbove( curHeight, maxFromLeft, true );
+						maxFromLeft = Math.max( maxFromLeft, curHeight );
+						water += areaAbove( curHeight, maxFromLeft, maxHeights[i + 1], true );
 						break;
 					case '_' :
-						water += areaAbove( curHeight, maxFromLeft, false );
+						water += areaAbove( curHeight, maxFromLeft, maxHeights[i + 1], false );
 						break;
 					case '\\' :
 						--curHeight;
-						water += areaAbove( curHeight, maxFromLeft, true );
+						maxFromLeft = Math.max( maxFromLeft, curHeight );
+						water += areaAbove( curHeight, maxFromLeft, maxHeights[i + 1], true );
 						break;
-
 				}
 			}
+
+			buffer.append( String.format( "%d", (int) Math.round( water ) ) ).append( '\n' );
 		}
-		
+
 		System.out.print( buffer );
 	}
 
 	private int[] getMaxHeights( String contours ) {
-		int[] hs = new int[ contours.length() ];
+		int[] hs = new int[ contours.length() + 1 ];
 		int curHeight = SEA_LEVEL;
-		int max = curHeight; 
+		int max = curHeight;
 
-		for ( int i = hs.length - 1; i >= 0; --i ) {
+		for ( int i = contours.length() - 1; i >= 0; --i ) {
 			if ( contours.charAt( i ) == '\\' ) {
 				++curHeight;
 			} else if ( contours.charAt( i ) == '/' ) {
@@ -62,8 +65,8 @@ class Main {
 		return hs;
 	}
 
-	private double areaAbove( int curHeight, int maxFromLeft, boolean partial ) {
-		double area = maxFromLeft - curHeight;
+	private double areaAbove( int curHeight, int maxFromLeft, int maxToRight, boolean partial ) {
+		double area = Math.min( maxFromLeft, maxToRight ) - curHeight;
 
 		if ( partial ) {
 			area -= 0.5;
