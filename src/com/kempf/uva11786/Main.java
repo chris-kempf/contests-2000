@@ -17,7 +17,7 @@ class Main {
 
 		for ( int t = 0; t < T; ++t ) {
 			int curHeight = SEA_LEVEL;
-			int max = curHeight;
+			int maxFromLeft = curHeight;
 			double water = 0.0;
 
 			String contours = reader.readln().trim();
@@ -26,14 +26,14 @@ class Main {
 				switch ( contours.charAt( i ) ) {
 					case '/' :
 						++curHeight;
-						water += areaAbove( curHeight, max, true );
+						water += areaAbove( curHeight, maxFromLeft, true );
 						break;
 					case '_' :
-						water += areaAbove( curHeight, max, false );
+						water += areaAbove( curHeight, maxFromLeft, false );
 						break;
 					case '\\' :
 						--curHeight;
-						water += areaAbove( curHeight, max, true );
+						water += areaAbove( curHeight, maxFromLeft, true );
 						break;
 
 				}
@@ -62,8 +62,8 @@ class Main {
 		return hs;
 	}
 
-	private double areaAbove( int curHeight, int max, boolean partial ) {
-		double area = max - curHeight;
+	private double areaAbove( int curHeight, int maxFromLeft, boolean partial ) {
+		double area = maxFromLeft - curHeight;
 
 		if ( partial ) {
 			area -= 0.5;
