@@ -7,6 +7,8 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
+	private static final int SEA_LEVEL = 10000;
+
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -14,13 +16,14 @@ class Main {
 		int T = reader.nextInt();
 
 		for ( int t = 0; t < T; ++t ) {
-			int curHeight = 10000;
+			int curHeight = SEA_LEVEL;
 			int max = curHeight;
 			double water = 0.0;
 
-			String line = reader.readln().trim();
-			for ( int i = 0, lim = line.length(); i < lim; ++i ) {
-				switch ( line.charAt( i ) ) {
+			String contours = reader.readln().trim();
+			int[] maxHeights = getMaxHeights( contours );
+			for ( int i = 0, lim = contours.length(); i < lim; ++i ) {
+				switch ( contours.charAt( i ) ) {
 					case '/' :
 						++curHeight;
 						water += areaAbove( curHeight, max, true );
@@ -36,7 +39,27 @@ class Main {
 				}
 			}
 		}
+		
 		System.out.print( buffer );
+	}
+
+	private int[] getMaxHeights( String contours ) {
+		int[] hs = new int[ contours.length() ];
+		int curHeight = SEA_LEVEL;
+		int max = curHeight; 
+
+		for ( int i = hs.length - 1; i >= 0; --i ) {
+			if ( contours.charAt( i ) == '\\' ) {
+				++curHeight;
+			} else if ( contours.charAt( i ) == '/' ) {
+				--curHeight;
+			}
+
+			max = Math.max( curHeight, max );
+			hs[i] = max;
+		}
+
+		return hs;
 	}
 
 	private double areaAbove( int curHeight, int max, boolean partial ) {
