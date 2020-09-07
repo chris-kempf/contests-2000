@@ -19,7 +19,7 @@ class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
-		InputReader reader = new InputReader( System.in );
+		IR reader = new IR( System.in );
 		int T = reader.nextInt();
 		reader.readln();
 		for ( int t = 0; t < T; ++t ) {
@@ -27,14 +27,14 @@ class Main {
 				buffer.append( '\n' );
 			}
 			String line = null;
-			SymbolTable table = new SymbolTableImpl();
-			List<EdgeDescription> edges = new ArrayList<>();
+			ST table = new STI();
+			List<ED> edges = new ArrayList<>();
 			while ( ( line = reader.readln() ) != null ) {
 				if ( line.trim().isEmpty() ) {
 					break;
 				}
-				EdgeDescription ed = EdgeDescription.parse( line );
-				table.addSymbol( ed.vertex );
+				ED ed = ED.parse( line );
+				table.addSymbol( ed.v );
 				edges.add( ed );
 			}
 			getLongestPath( edges, table );
@@ -42,16 +42,16 @@ class Main {
 		System.out.print( buffer );
 	}
 
-	private void getLongestPath( List<EdgeDescription> edges, SymbolTable table ) {
-		DiGraph<Edge> G = getGraph( edges, table );
+	private void getLongestPath( List<ED> edges, ST table ) {
+		DG<Edge> G = G( edges, table );
 		int weights[] = new int[ table.getSymbolCount() ];
 		Map<Integer, Integer> vertexToDays = new HashMap<>();
-		for ( EdgeDescription e : edges ) {
+		for ( ED e : edges ) {
 			vertexToDays.put( table.getId( e.getVertex() ), e.getDays() );
 			weights[table.getId( e.getVertex() )] = e.getDays();
 		}
-		TopologicalSort<Edge> topper = new DFSTopologicalSort<Edge>();
-		List<Integer> partialOrder = topper.computePartialOrdering( G );
+		TS<Edge> topper = new TSI<Edge>();
+		List<Integer> partialOrder = topper.po( G );
 		Collections.reverse( partialOrder );
 		for ( int v : partialOrder ) {
 			for ( Edge w : G.adj( v ) ) {
@@ -63,117 +63,83 @@ class Main {
 		buffer.append( Arrays.stream( weights ).max().getAsInt() ).append( '\n' );
 	}
 
-	private DiGraph<Edge> getGraph( List<EdgeDescription> edges, SymbolTable table ) {
-		DiGraph<Edge> dag = GraphFactory.diGraph( 8 );
-		dag = GraphFactory.diGraph( table.getSymbolCount() );
-		for ( EdgeDescription e : edges ) {
-			for ( int i = 0; i < e.prereqs.length(); ++i ) {
-				dag.addEdge( new SimpleEdge( table.getId( String.valueOf( e.prereqs.charAt( i ) ) ), table.getId( e.vertex ) ) );
+	private DG<Edge> G( List<ED> edges, ST table ) {
+		DG<Edge> dag = diGraph( table.getSymbolCount() );
+		for ( ED e : edges ) {
+			for ( int i = 0; i < e.p.length(); ++i ) {
+				dag.addEdge( new SE( table.getId( String.valueOf( e.p.charAt( i ) ) ), table.getId( e.v ) ) );
 			}
 		}
 		return dag;
 	}
 
-	private static class EdgeDescription {
-		public static EdgeDescription parse( String line ) {
+	private static class ED {
+		public static ED parse( String line ) {
 			String[] chunks = line.split( "\\s+" );
 			if ( chunks.length == 2 ) {
-				return new EdgeDescription( chunks[0].trim(), Integer.parseInt( chunks[1].trim() ), "" );
+				return new ED( chunks[0].trim(), Integer.parseInt( chunks[1].trim() ), "" );
 			}
-			return new EdgeDescription( chunks[0].trim(), Integer.parseInt( chunks[1].trim() ), chunks[2].trim() );
+			return new ED( chunks[0].trim(), Integer.parseInt( chunks[1].trim() ), chunks[2].trim() );
 		}
 
-		private String vertex;
-		private int days;
-		private String prereqs;
+		private String v;
+		private int d;
+		private String p;
 
-		public EdgeDescription( String vertex, int days, String prereqs ) {
-			this.vertex = vertex;
-			this.days = days;
-			this.prereqs = prereqs;
+		public ED( String v, int d, String p ) {
+			this.v = v;
+			this.d = d;
+			this.p = p;
 		}
 
 		public String getVertex() {
-			return vertex;
+			return v;
 		}
 
 		public int getDays() {
-			return days;
+			return d;
 		}
 	}
 
-	/**
-	  * @since May 13, 2017
-	  * @author anacharsis
-	  */
-	private static class EdgeManagerSimpleFactory<E extends Edge> implements EdgeManagerFactory<E> {
-		@Override
-		public EdgeManager<E> getEdgeManager( int V, GraphTypeBuilder type ) {
-			EdgeCollectionProviderFactory<E> providerFactory = new EdgeCollectionFactorySimple<E>();
-			if ( type.isDirected() ) {
-				if ( type.isMultiGraph() ) {
-					return new DirectedEdgeManager<E>( V, providerFactory.getCollection( AdjacenyListCollectionsType.List ) );
-				} else {
-					return new DirectedEdgeManager<E>( V, providerFactory.getCollection( AdjacenyListCollectionsType.Set ) );
-				}
-			} else {
-				if ( type.isMultiGraph() ) {
-					return new UndirectedEdgeManager<E>( V, providerFactory.getCollection( AdjacenyListCollectionsType.List ) );
-				} else {
-					return new UndirectedEdgeManager<E>( V, providerFactory.getCollection( AdjacenyListCollectionsType.Set ) );
-				}
-			}
+	private static class EMSF<E extends Edge> implements EMF<E> {
+
+		public EM<E> getEM( int V ) {
+			return new DEM<E>( V, new ECFS<E>().getCollection( ALC.Set ) );
 		}
 	}
 
-	/**
-	  * @since May 13, 2017
-	  * @author anacharsis
-	  */
-	public interface EdgeManagerFactory<E extends Edge> {
-		public EdgeManager<E> getEdgeManager( int V, GraphTypeBuilder type );
+	public interface EMF<E extends Edge> {
+		public EM<E> getEM( int V );
 	}
 
-	/**
-	  * @since May 13, 2017
-	  * @author anacharsis
-	  */
-	private static abstract class AbstractEdgeManager<E extends Edge> implements EdgeManager<E> {
+	private static abstract class AEM<E extends Edge> implements EM<E> {
 		private Collection<E>[] adj;
 		private int V;
 		private int E;
-		protected CollectionProvider<E> collectionProvider;
+		protected CP<E> cp;
 
-		@SuppressWarnings( "unchecked" )
-		public AbstractEdgeManager( int V, CollectionProvider<E> collectionProvider ) {
+		public AEM( int V, CP<E> cp ) {
 			this.V = V;
-			this.collectionProvider = collectionProvider;
+			this.cp = cp;
 			adj = new Collection[ V ];
 		}
 
-		@Override
 		public int V() {
 			return V;
 		}
 
-		@Override
 		public int E() {
 			return E;
 		}
 
-		@Override
 		public Collection<E> adj( int v ) {
-			if ( v >= adj.length ) {
-				expandAdj( v );
-			}
 			Collection<E> edges = adj[v];
 			if ( edges == null ) {
-				edges = adj[v] = collectionProvider.getCollection();
+				edges = adj[v] = cp.gc();
 			}
 			return edges;
 		}
 
-		@Override
 		public void addEdge( E edge ) {
 			Collection<E> adj = adj( edge.from() );
 			int adjCt = adj.size();
@@ -183,49 +149,13 @@ class Main {
 			}
 		}
 
-		@Override
-		public void removeEdge( E edge ) {
-			Collection<E> adj = adj( edge.from() );
-			int adjCt = adj.size();
-			adj.remove( edge );
-			if ( adjCt != adj.size() ) {
-				--E;
-			}
-		}
-
-		@SuppressWarnings( "unchecked" )
-		@Override
-		public void removeVertex( int v ) {
-			Collection<E> adj = adj( v );
-			for ( E edge : adj ) {
-				removeEdge( (E) edge.flip() );
-			}
-			adj.clear();
-		}
-
-		@SuppressWarnings( "unchecked" )
-		private void expandAdj( int v ) {
-			int newVertCount = Math.max( v, 2 * V() );
-			Collection<E>[] newAdj = new Collection[ newVertCount ];
-			System.arraycopy( adj, 0, newAdj, 0, V() );
-			V = newVertCount;
-			adj = newAdj;
-		}
 	}
 
-	/**
-	  * @since May 13, 2017
-	  * @author anacharsis
-	  */
-	public interface CollectionProvider<E extends Edge> {
-		public Collection<E> getCollection();
+	public interface CP<E extends Edge> {
+		public Collection<E> gc();
 	}
 
-	/**
-	 * @since Aug 10, 2016 11:50:24 PM
-	 * @author anacharsis
-	 */
-	public interface SymbolTable {
+	public interface ST {
 		public int getSymbolCount();
 
 		public void addSymbol( String symbol );
@@ -234,53 +164,31 @@ class Main {
 
 		public int getId( String symbol );
 
-		public boolean containsSymbol( String symbol );
-
 		public boolean containsId( int id );
 	}
 
-	/**
-	  * @since May 14, 2017
-	  * @author anacharsis
-	  */
-	private static class InputReader {
-		private BufferedReader reader;
-		private StringTokenizer tokenizer;
+	private static class IR {
+		private BufferedReader r;
+		private StringTokenizer t;
 
-		public InputReader( InputStream stream ) {
-			reader = new BufferedReader( new InputStreamReader( stream ) );
-			tokenizer = null;
+		public IR( InputStream stream ) {
+			r = new BufferedReader( new InputStreamReader( stream ) );
+			t = null;
 		}
 
 		public String readln() throws IOException {
-			return reader.readLine();
+			return r.readLine();
 		}
 
 		public String next() {
-			while ( tokenizer == null || !tokenizer.hasMoreTokens() ) {
+			while ( t == null || !t.hasMoreTokens() ) {
 				try {
-					tokenizer = new StringTokenizer( reader.readLine() );
+					t = new StringTokenizer( r.readLine() );
 				} catch ( Throwable e ) {
 					return null;
 				}
 			}
-			return tokenizer.nextToken();
-		}
-
-		public double nextDouble() {
-			String next = next();
-			if ( next == null ) {
-				return Double.NEGATIVE_INFINITY;
-			}
-			return Double.parseDouble( next );
-		}
-
-		public long nextLong() {
-			String next = next();
-			if ( next == null ) {
-				return -1;
-			}
-			return Long.parseLong( next );
+			return t.nextToken();
 		}
 
 		public int nextInt() {
@@ -292,79 +200,57 @@ class Main {
 		}
 	}
 
-	/**
-	  * @since May 14, 2017
-	  * @author anacharsis
-	  */
-	private static class DFSTopologicalSort<E extends Edge> implements TopologicalSort<E> {
-		private boolean[] seen;
-		private Stack<Integer> postorder;
+	private static class TSI<E extends Edge> implements TS<E> {
+		private boolean[] s;
+		private Stack<Integer> po;
 
-		@Override
-		public List<Integer> computePartialOrdering( DiGraph<E> G ) {
-			seen = new boolean[ G.V() ];
-			postorder = new Stack<Integer>();
+		public List<Integer> po( DG<E> G ) {
+			s = new boolean[ G.V() ];
+			po = new Stack<Integer>();
 			for ( int v = 0, V = G.V(); v < V; ++v ) {
-				if ( !seen[v] ) {
+				if ( !s[v] ) {
 					dfs( G, v );
 				}
 			}
-			return new ArrayList<Integer>( postorder );
+			return new ArrayList<Integer>( po );
 		}
 
-		private void dfs( DiGraph<E> G, int v ) {
-			seen[v] = true;
+		private void dfs( DG<E> G, int v ) {
+			s[v] = true;
 			for ( E edge : G.adj( v ) ) {
-				if ( !seen[edge.to()] ) {
+				if ( !s[edge.to()] ) {
 					dfs( G, edge.to() );
 				}
 			}
-			postorder.add( v );
+			po.add( v );
 		}
 	}
 
-	/**
-	  * @since May 11, 2017
-	  * @author anacharsis
-	  */
-	private static abstract class AbstractGraph<E extends Edge> implements Graph<E> {
-		protected EdgeManager<E> edges;
+	private static abstract class AG<E extends Edge> implements G<E> {
+		protected EM<E> e;
 
-		public AbstractGraph( EdgeManager<E> edges ) {
-			this.edges = edges;
+		public AG( EM<E> edges ) {
+			this.e = edges;
 		}
 
-		@Override
 		public int V() {
-			return edges.V();
+			return e.V();
 		}
 
-		@Override
 		public int E() {
-			return edges.E();
+			return e.E();
 		}
 
-		@Override
 		public Collection<E> adj( int v ) {
-			return edges.adj( v );
+			return e.adj( v );
 		}
 
-		@Override
 		public void addEdge( E edge ) {
-			edges.addEdge( edge );
-		}
-
-		@Override
-		public void removeEdge( E edge ) {
-			edges.removeEdge( edge );
+			e.addEdge( edge );
 		}
 
 	}
 
-	/**
-	  * @since Apr 24, 2017
-	  * @author anacharsis
-	  */
 	public interface Edge {
 		public int from();
 
@@ -376,61 +262,42 @@ class Main {
 
 	}
 
-	/**
-	  * @since May 13, 2017
-	  * @author anacharsis
-	  */
-	public interface EdgeCollectionProviderFactory<E extends Edge> {
-		public CollectionProvider<E> getCollection( AdjacenyListCollectionsType type );
+	public interface ECPF<E extends Edge> {
+		public CP<E> getCollection( ALC type );
 	}
 
-	/**
-	  * @since May 11, 2017
-	  * @author anacharsis
-	  */
-	public interface DiGraph<E extends Edge> extends Graph<E> {
-		public DiGraph<E> reverse();
-
-		public Collection<E> ins( int v );
+	public interface DG<E extends Edge> extends G<E> {
 
 	}
 
-	/**
-	  * @since May 13, 2017
-	  * @author anacharsis
-	  */
-	private static class EdgeCollectionFactorySimple<E extends Edge> implements EdgeCollectionProviderFactory<E> {
-		@Override
-		public CollectionProvider<E> getCollection( AdjacenyListCollectionsType type ) {
-			if ( type == AdjacenyListCollectionsType.Set ) {
-				return new SetCollectionProvider<E>();
-			} else if ( type == AdjacenyListCollectionsType.List ) {
-				return new ListCollectionProvider<E>();
+	private static class ECFS<E extends Edge> implements ECPF<E> {
+
+		public CP<E> getCollection( ALC type ) {
+			if ( type == ALC.Set ) {
+				return new SCP<E>();
+			} else if ( type == ALC.List ) {
+				return new LCP<E>();
 			} else {
-				return new ListCollectionProvider<E>();
+				return new LCP<E>();
 			}
 		}
 
-		private static class ListCollectionProvider<E extends Edge> implements CollectionProvider<E> {
-			@Override
-			public Collection<E> getCollection() {
+		private static class LCP<E extends Edge> implements CP<E> {
+
+			public Collection<E> gc() {
 				return new ArrayList<E>();
 			}
 		}
 
-		private static class SetCollectionProvider<E extends Edge> implements CollectionProvider<E> {
-			@Override
-			public Collection<E> getCollection() {
+		private static class SCP<E extends Edge> implements CP<E> {
+
+			public Collection<E> gc() {
 				return new HashSet<E>();
 			}
 		}
 	}
 
-	/**
-	  * @since May 13, 2017
-	  * @author anacharsis
-	  */
-	public interface EdgeManager<E extends Edge> {
+	public interface EM<E extends Edge> {
 		public int V();
 
 		public int E();
@@ -439,160 +306,68 @@ class Main {
 
 		public void addEdge( E edge );
 
-		public void removeEdge( E edge );
+	}
 
-		public void removeVertex( int v );
-
-		public EdgeManager<E> createEmptyEdgeManager();
+	private static class DEM<E extends Edge> extends AEM<E> {
+		public DEM( int V, CP<E> cp ) {
+			super( V, cp );
+		}
 
 	}
 
-	/**
-	  * @since Apr 24, 2017
-	  * @author anacharsis
-	  */
-	private static enum GraphType {
-		Directed( 1 ), Undirected( 2 ), MultiGraph( 4 );
-
-		public static boolean isConsistent( int compositeTypeMask ) {
-			return ( isDirected( compositeTypeMask ) || isUndirected( compositeTypeMask ) )
-					&& !( isDirected( compositeTypeMask ) && isUndirected( compositeTypeMask ) );
-		}
-
-		public static boolean isDirected( int compositeTypeMask ) {
-			return ( compositeTypeMask & Directed.mask ) == Directed.mask;
-		}
-
-		public static boolean isUndirected( int compositeTypeMask ) {
-			return ( compositeTypeMask & Undirected.mask ) == Undirected.mask;
-		}
-
-		public static boolean isMultiGraph( int compositeTypeMask ) {
-			return ( compositeTypeMask & MultiGraph.mask ) == MultiGraph.mask;
-		}
-
-		public int getMask() {
-			return mask;
-		}
-
-		private int mask;
-
-		private GraphType( int mask ) {
-			this.mask = mask;
-		}
-	}
-
-	/**
-	  * @since May 13, 2017
-	  * @author anacharsis
-	  */
-	private static class DirectedEdgeManager<E extends Edge> extends AbstractEdgeManager<E> {
-		public DirectedEdgeManager( int V, CollectionProvider<E> collectionProvider ) {
-			super( V, collectionProvider );
-		}
-
-		@Override
-		public EdgeManager<E> createEmptyEdgeManager() {
-			return new DirectedEdgeManager<E>( V(), collectionProvider );
-		}
-	}
-
-	/**
-	  * @since May 14, 2017
-	  * @author anacharsis
-	  */
-	private static class DiGraphImpl<E extends Edge> extends AbstractGraph<E> implements DiGraph<E> {
-		public DiGraphImpl( EdgeManager<E> edges ) {
+	private static class DGI<E extends Edge> extends AG<E> implements DG<E> {
+		public DGI( EM<E> edges ) {
 			super( edges );
 		}
 
-		@Override
-		public DiGraph<E> reverse() {
-			return new DiGraphImpl<E>( reverseEdges() );
-		}
-
-		@Override
-		public Collection<E> ins( int v ) {
-			// TODO Auto-generated method stub
-			return null;
-		}
-
-		@SuppressWarnings( "unchecked" )
-		private EdgeManager<E> reverseEdges() {
-			EdgeManager<E> reversed = edges.createEmptyEdgeManager();
-			for ( int v = 0, V = V(); v < V; ++v ) {
-				for ( E edge : adj( v ) ) {
-					reversed.addEdge( (E) edge.flip() );
-				}
-			}
-			return reversed;
-		}
 	}
 
-	/**
-	  * @since May 13, 2017
-	  * @author anacharsis
-	  */
-	private static enum AdjacenyListCollectionsType {
+	private static enum ALC {
 		Set, List;
 	}
 
-	/**
-	  * @since May 14, 2017
-	  * @author anacharsis
-	  */
-	public interface TopologicalSort<E extends Edge> {
-		public List<Integer> computePartialOrdering( DiGraph<E> G );
+	public interface TS<E extends Edge> {
+		public List<Integer> po( DG<E> G );
 
 	}
 
-	/**
-	  * @since Apr 24, 2017
-	  * @author anacharsis
-	  */
-	private static class SimpleEdge implements Edge {
-		private final int from;
-		private final int to;
+	private static class SE implements Edge {
+		private   int f;
+		private int t;
 
-		public SimpleEdge( int from, int to ) {
-			this.from = from;
-			this.to = to;
+		public SE( int from, int to ) {
+			this.f = from;
+			this.t = to;
 		}
 
-		@Override
 		public int from() {
-			return from;
+			return f;
 		}
 
-		@Override
 		public int to() {
-			return to;
+			return t;
 		}
 
-		@Override
 		public int other( int v ) {
-			if ( v == from ) {
-				return to;
+			if ( v == f ) {
+				return t;
 			} else {
-				return from;
+				return f;
 			}
 		}
 
-		@Override
 		public Edge flip() {
-			return new SimpleEdge( to(), from() );
+			return new SE( to(), from() );
 		}
 
-		@Override
 		public int hashCode() {
 			final int prime = 31;
 			int result = 1;
-			result = prime * result + from;
-			result = prime * result + to;
+			result = prime * result + f;
+			result = prime * result + t;
 			return result;
 		}
 
-		@Override
 		public boolean equals( Object obj ) {
 			if ( this == obj )
 				return true;
@@ -600,192 +375,63 @@ class Main {
 				return false;
 			if ( getClass() != obj.getClass() )
 				return false;
-			SimpleEdge other = (SimpleEdge) obj;
-			if ( from != other.from )
+			SE other = (SE) obj;
+			if ( f != other.f )
 				return false;
-			if ( to != other.to )
+			if ( t != other.t )
 				return false;
 			return true;
 		}
 	}
 
-	/**
-	  * @since May 13, 2017
-	  * @author anacharsis
-	  */
-	private static class GraphTypeBuilder {
-		private int typeMask;
+	private static class STI implements ST {
+		private Map<String, Integer> ni = new HashMap<String, Integer>();
+		private Map<Integer, String> in = new HashMap<Integer, String>();
+		private int n;
+		private int s;
 
-		public GraphTypeBuilder addType( GraphType type ) {
-			typeMask |= type.getMask();
-			return this;
-		}
-
-		public GraphTypeBuilder build() {
-			if ( !GraphType.isConsistent( typeMask ) ) {
-				throw new RuntimeException( "Graph cannot be directed AND undirected" );
-			}
-
-			return this;
-		}
-
-		public boolean isDirected() {
-			return GraphType.isDirected( typeMask );
-		}
-
-		public boolean isUndirected() {
-			return GraphType.isUndirected( typeMask );
-		}
-
-		public boolean isMultiGraph() {
-			return GraphType.isMultiGraph( typeMask );
-		}
-	}
-
-	/**
-	 * @since Aug 10, 2016 11:52:35 PM
-	 * @author anacharsis
-	 */
-	private static class SymbolTableImpl implements SymbolTable {
-		private Map<String, Integer> nameToId = new HashMap<String, Integer>();
-		private Map<Integer, String> idToName = new HashMap<Integer, String>();
-		private int nextId;
-		private int startId;
-
-		public SymbolTableImpl() {
+		public STI() {
 			this( 0 );
 		}
 
-		public SymbolTableImpl( int startId ) {
-			this.startId = startId;
-			this.nextId = startId;
+		public STI( int startId ) {
+			this.s = startId;
+			this.n = startId;
 		}
 
-		@Override
 		public int getSymbolCount() {
-			return nextId - startId;
+			return n - s;
 		}
 
-		@Override
 		public void addSymbol( String symbol ) {
 			getId( symbol );
 		}
 
-		@Override
 		public String getSymbol( int id ) {
-			return idToName.get( id );
+			return in.get( id );
 		}
 
-		@Override
 		public int getId( String symbol ) {
-			Integer id = nameToId.get( symbol );
+			Integer id = ni.get( symbol );
 			if ( id == null ) {
-				id = nextId;
-				nameToId.put( symbol, id );
-				idToName.put( id, symbol );
-				++nextId;
+				id = n;
+				ni.put( symbol, id );
+				in.put( id, symbol );
+				++n;
 			}
 			return id;
 		}
 
-		@Override
-		public boolean containsSymbol( String symbol ) {
-			return nameToId.containsKey( symbol );
-		}
-
-		@Override
 		public boolean containsId( int id ) {
-			return idToName.containsKey( id );
+			return in.containsKey( id );
 		}
 	}
 
-	/**
-	  * @since May 14, 2017
-	  * @author anacharsis
-	  */
-	private static class GraphFactory {
-		//TODO - replace these instanceofs with reflection so that future types are supported
-		public static <E extends Edge> Graph<E> copyEmpty( Graph<E> G ) {
-			EdgeManager<E> em = null;
-			if ( G instanceof AbstractGraph ) {
-				em = ( (AbstractGraph<E>) G ).edges.createEmptyEdgeManager();
-				if ( G instanceof SimpleGraph ) {
-					return new SimpleGraph<E>( em );
-				} else if ( G instanceof DiGraph ) {
-					return new DiGraphImpl<E>( em );
-				}
-			}
-			return null;
-		}
-
-		public static <E extends Edge> Graph<E> copy( Graph<E> G ) {
-			return null;
-		}
-
-		public static <E extends Edge> Graph<E> graph( int V ) {
-			EdgeManager<E> undirected = new EdgeManagerSimpleFactory<E>().getEdgeManager( V,
-					new GraphTypeBuilder().addType( GraphType.Undirected ).build() );
-			return new SimpleGraph<E>( undirected );
-		}
-
-		public static <E extends Edge> Graph<E> multiGraph( int V ) {
-			EdgeManager<E> undirectedMulti = new EdgeManagerSimpleFactory<E>().getEdgeManager( V,
-					new GraphTypeBuilder().addType( GraphType.Undirected ).addType( GraphType.MultiGraph ).build() );
-			return new SimpleGraph<E>( undirectedMulti );
-		}
-
-		public static <E extends Edge> DiGraph<E> diGraph( int V ) {
-			EdgeManager<E> directed = new EdgeManagerSimpleFactory<E>().getEdgeManager( V,
-					new GraphTypeBuilder().addType( GraphType.Directed ).build() );
-			return new DiGraphImpl<E>( directed );
-		}
-
-		public static <E extends Edge> DiGraph<E> multiDiGraph( int V ) {
-			EdgeManager<E> directedMulti = new EdgeManagerSimpleFactory<E>().getEdgeManager( V,
-					new GraphTypeBuilder().addType( GraphType.Directed ).addType( GraphType.MultiGraph ).build() );
-			return new DiGraphImpl<E>( directedMulti );
-		}
+	public static <E extends Edge> DG<E> diGraph( int V ) {
+		return new DGI<E>( new EMSF<E>().getEM( V ) );
 	}
 
-	/**
-	  * @since May 13, 2017
-	  * @author anacharsis
-	  */
-	private static class UndirectedEdgeManager<E extends Edge> extends AbstractEdgeManager<E> {
-		public UndirectedEdgeManager( int V, CollectionProvider<E> collectionProvider ) {
-			super( V, collectionProvider );
-		}
-
-		@Override
-		public int E() {
-			return super.E() / 2;
-		}
-
-		@SuppressWarnings( "unchecked" )
-		@Override
-		public void addEdge( E edge ) {
-			super.addEdge( edge );
-			super.addEdge( (E) edge.flip() );
-		}
-
-		@SuppressWarnings( "unchecked" )
-		@Override
-		public void removeEdge( E edge ) {
-			super.removeEdge( edge );
-			super.removeEdge( (E) edge.flip() );
-		}
-
-		@Override
-		public EdgeManager<E> createEmptyEdgeManager() {
-			return new UndirectedEdgeManager<E>( V(), collectionProvider );
-		}
-	}
-
-	/**
-	  * @since Apr 24, 2017
-	  * @author anacharsis
-	  */
-	public interface Graph<E extends Edge> {
+	public interface G<E extends Edge> {
 		public int V();
 
 		public int E();
@@ -794,17 +440,6 @@ class Main {
 
 		public void addEdge( E edge );
 
-		public void removeEdge( E edge );
-	}
-
-	/**
-	  * @since May 11, 2017
-	  * @author anacharsis
-	  */
-	private static class SimpleGraph<E extends Edge> extends AbstractGraph<E> {
-		public SimpleGraph( EdgeManager<E> edges ) {
-			super( edges );
-		}
 	}
 
 	public static void main( String args[] ) throws IOException {
