@@ -23,20 +23,78 @@ class Main {
 			int ivalue = parseInt( num );
 			int correct = 0;
 			for ( int i = 0; i < lines; ++i ) {
-				String op = reader.next();
+				String opStr = reader.next();
 				int output = parseInt( reader.next() );
 
+				OpPrecedence precedence = OpPrecedence.parse( opStr );
+				Op op = Op.parse( opStr );
+
+				if ( precedence == OpPrecedence.Pre ) {
+					ivalue = op.eval( ivalue );
+				}
+
+				boolean right = false;
+				if ( ivalue == output ) {
+					right = true;
+				}
+
+				if ( precedence != OpPrecedence.Pre ) {
+					ivalue = op.eval( ivalue );
+				}
+
+				if ( right ) {
+					++correct;
+				} else {
+					ivalue = output;
+					if ( precedence == OpPrecedence.Post ) {
+						ivalue = op.eval( ivalue );
+					}
+				}
 			}
 
+			buffer.append( correct ).append( '\n' );
 		}
 
 		System.out.print( buffer );
 	}
 
 	private static enum Op {
-		Pre, Post, NoOp;
+		Inc {
+			@Override
+			public int eval( int operand ) {
+				return operand + 1;
+			}
+		},
+		Dec {
+			@Override
+			public int eval( int operand ) {
+				return operand - 1;
+			}
+		},
+		NoOp {
+			@Override
+			public int eval( int operand ) {
+				return operand;
+			}
+		};
 
 		public static Op parse( String str ) {
+			if ( str.startsWith( "++" ) || str.endsWith( "++" ) ) {
+				return Inc;
+			} else if ( str.endsWith( "--" ) || str.startsWith( "--" ) ) {
+				return Dec;
+			} else {
+				return NoOp;
+			}
+		}
+
+		public abstract int eval( int operand );
+	}
+
+	private static enum OpPrecedence {
+		Pre, Post, NoOp;
+
+		public static OpPrecedence parse( String str ) {
 			if ( str.startsWith( "++" ) || str.startsWith( "--" ) ) {
 				return Pre;
 			} else if ( str.endsWith( "--" ) || str.endsWith( "++" ) ) {
@@ -48,10 +106,10 @@ class Main {
 	}
 
 	private int parseInt( String num ) {
-		if ( num.startsWith( "0" ) ) {
+		if ( num.startsWith( "0x" ) ) {
+			return Integer.parseInt( num.substring( 2 ), 16 );
+		} else if ( num.startsWith( "0" ) ) {
 			return Integer.parseInt( num, 8 );
-		} else if ( num.startsWith( "0x" ) ) {
-			return Integer.parseInt( num, 16 );
 		} else {
 			return Integer.parseInt( num );
 		}
