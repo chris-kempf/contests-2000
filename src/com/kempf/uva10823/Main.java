@@ -24,7 +24,7 @@ class Main {
 			}
 
 			buffer.append( "Case " ).append( t + 1 ).append( ":\n" );
-			int shapes = reader.nextInt();
+			int shapes = reader.nextInt(); 
 			int queries = reader.nextInt();
 			List<ShapeAndColor> scs = new ArrayList<>();
 
