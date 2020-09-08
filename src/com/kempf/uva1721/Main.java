@@ -16,6 +16,36 @@ class Main {
 		System.out.print( buffer );
 	}
 
+	private static class Point {
+		private long x;
+		private long y;
+
+		public Point( long x, long y ) {
+			this.x = x;
+			this.y = y;
+		}
+
+	}
+
+	private static class Window {
+		private long x;
+		private long y;
+		private long width;
+		private long height;
+
+		public Window( long x, long y, long width, long height ) {
+			this.x = x;
+			this.y = y;
+			this.width = width;
+			this.height = height;
+		}
+
+		public boolean contains( long x, long y ) {
+			return false;
+		}
+
+	}
+
 	public static void main( String args[] ) throws IOException {
 		new Main().solve();
 	}
