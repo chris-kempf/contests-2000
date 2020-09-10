@@ -7,7 +7,7 @@ import java.io.InputStreamReader;
 import java.util.Arrays;
 import java.util.StringTokenizer;
 
-class Main2 {
+class Main3 {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -25,11 +25,11 @@ class Main2 {
 			long[] votes = new long[ cands ];
 			long totalVoters = 0;
 			for ( int s = 0; s < states; ++s ) {
-				double[] ps = loadPercs( reader, cands );
+				VoteTallyHelper[] helpers = tallys( reader, cands );
 				long voters = reader.nextInt();
 
 				for ( int c = 0; c < cands; ++c ) {
-					votes[c] += (long) Math.floor( ps[c] * voters );
+					votes[c] += helpers[c].getVotes( voters );
 				}
 
 				totalVoters += voters;
@@ -40,7 +40,8 @@ class Main2 {
 				rs[i] = new Res( i + 1, votes[i] );
 			}
 			Arrays.sort( rs );
-			long winningTotal = (long) Math.ceil( .501 * totalVoters );
+
+			double winningTotal = 0.501 * totalVoters;
 
 			if ( rs[0].votes >= winningTotal ) {
 				buffer.append( rs[0].cid ).append( ' ' ).append( rs[0].votes ).append( '\n' );
@@ -53,14 +54,40 @@ class Main2 {
 		System.out.print( buffer );
 	}
 
-	private double[] loadPercs( InputReader reader, int cs ) {
-		double[] ps = new double[ cs ];
+	private VoteTallyHelper[] tallys( InputReader reader, int cs ) {
+		VoteTallyHelper[] ts = new VoteTallyHelper[ cs ];
 
 		for ( int i = 0; i < cs; ++i ) {
-			ps[i] = reader.nextDouble() / 100.0;
+			ts[i] = new VoteTallyHelper( reader.next() );
 		}
 
-		return ps;
+		return ts;
+	}
+
+	private static class VoteTallyHelper {
+		private static final long[] mults = new long[] { 1, 10, 100, 1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000 };
+		private long num;
+		private double denom = 100;
+
+		public VoteTallyHelper( String raw ) {
+			String[] chunks = raw.split( "\\." );
+			num = Long.parseLong( chunks[0] );
+
+			if ( chunks.length > 1 ) {
+				if ( chunks[1].length() > 9 ) {
+					chunks[1] = chunks[1].substring( 0, 9 );
+				}
+
+				num *= mults[chunks[1].length()];
+				num += Long.parseLong( chunks[1] );
+				denom *= mults[chunks[1].length()];
+			}
+		}
+
+		public long getVotes( long totalVotes ) {
+			return (long) Math.round( num * totalVotes / denom );
+		}
+
 	}
 
 	private static class Res implements Comparable<Res> {
@@ -88,7 +115,7 @@ class Main2 {
 	}
 
 	public static void main( String args[] ) throws IOException {
-		new Main2().solve();
+		new Main3().solve();
 	}
 
 	class InputReader {

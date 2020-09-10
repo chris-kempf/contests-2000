@@ -6,7 +6,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.Arrays;
 import java.util.StringTokenizer;
-//TODO - I am guessing I need to figure out how many places are after the decimal and math accordingly
+
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
@@ -22,14 +22,14 @@ class Main {
 			int cands = reader.nextInt();
 			int states = reader.nextInt();
 
-			long[] votes = new long[ cands ];
+			double[] votes = new double[ cands ];
 			long totalVoters = 0;
 			for ( int s = 0; s < states; ++s ) {
-				long[] ps = loadPercs( reader, cands );
-				long voters = reader.nextInt();
+				double[] ps = loadPercs( reader, cands );
+				double voters = reader.nextInt();
 
 				for ( int c = 0; c < cands; ++c ) {
-					votes[c] += ps[c] * voters / 1000;
+					votes[c] += ps[c] * voters;
 				}
 
 				totalVoters += voters;
@@ -40,29 +40,24 @@ class Main {
 				rs[i] = new Res( i + 1, votes[i] );
 			}
 			Arrays.sort( rs );
-//			long winningTotal = (long) Math.ceil( .501 * totalVoters );
-			long intermediate = 501 * totalVoters;
-			long winningTotal = intermediate / 1000;
-			if ( intermediate % 1000 != 0 ) {
-				++winningTotal;
-			}
+			double winningTotal = 50.1 * totalVoters;
 
 			if ( rs[0].votes >= winningTotal ) {
-				buffer.append( rs[0].cid ).append( ' ' ).append( rs[0].votes ).append( '\n' );
+				buffer.append( rs[0].cid ).append( ' ' ).append( (int) Math.round( rs[0].votes / 100 ) ).append( '\n' );
 			} else {
-				buffer.append( rs[0].cid ).append( ' ' ).append( rs[0].votes ).append( '\n' );
-				buffer.append( rs[1].cid ).append( ' ' ).append( rs[1].votes ).append( '\n' );
+				buffer.append( rs[0].cid ).append( ' ' ).append( (int) Math.floor( rs[0].votes / 100 ) ).append( '\n' );
+				buffer.append( rs[1].cid ).append( ' ' ).append( (int) Math.floor( rs[1].votes / 100 ) ).append( '\n' );
 			}
 		}
 
 		System.out.print( buffer );
 	}
 
-	private long[] loadPercs( InputReader reader, int cs ) {
-		long[] ps = new long[ cs ];
+	private double[] loadPercs( InputReader reader, int cs ) {
+		double[] ps = new double[ cs ];
 
 		for ( int i = 0; i < cs; ++i ) {
-			ps[i] = (long) ( reader.nextDouble() * 10 );
+			ps[i] = reader.nextDouble();
 		}
 
 		return ps;
@@ -70,9 +65,9 @@ class Main {
 
 	private static class Res implements Comparable<Res> {
 		private int cid;
-		private long votes;
+		private double votes;
 
-		public Res( int cid, long votes ) {
+		public Res( int cid, double votes ) {
 			this.cid = cid;
 			this.votes = votes;
 		}
