@@ -6,7 +6,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.Arrays;
 import java.util.StringTokenizer;
-
+//TODO - I am guessing I need to figure out how many places are after the decimal and math accordingly
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
@@ -40,7 +40,12 @@ class Main {
 				rs[i] = new Res( i + 1, votes[i] );
 			}
 			Arrays.sort( rs );
-			long winningTotal = (long) Math.ceil( .501 * totalVoters );
+//			long winningTotal = (long) Math.ceil( .501 * totalVoters );
+			long intermediate = 501 * totalVoters;
+			long winningTotal = intermediate / 1000;
+			if ( intermediate % 1000 != 0 ) {
+				++winningTotal;
+			}
 
 			if ( rs[0].votes >= winningTotal ) {
 				buffer.append( rs[0].cid ).append( ' ' ).append( rs[0].votes ).append( '\n' );
