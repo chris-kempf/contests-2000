@@ -9,7 +9,8 @@ import java.util.StringTokenizer;
 
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
-
+  
+	//this needs to go to straight simulation
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int S;
@@ -18,9 +19,13 @@ class Main {
 			PriorityQueue<Student> q = new PriorityQueue<Student>();
 			State[] states = new State[ S ];
 			int sleeping = 0;
+			int time = 0;
+			int serial = 1;
+
 			for ( int s = 0; s < S; ++s ) {
 				Student student = new Student( reader.nextInt(), reader.nextInt(), reader.nextInt() );
 				states[s] = student.state;
+				time = Math.max( student.initial, time );
 
 				if ( student.state == State.Sleep ) {
 					++sleeping;
@@ -29,6 +34,43 @@ class Main {
 			}
 
 			int sleepThreshold = S / 2 + 1;
+
+			int rounds = 0;
+
+			while ( rounds < 10_000 && sleeping > 0 ) {
+				int currentTime = q.peek().nextChangeTime;
+
+				while ( q.peek().nextChangeTime == currentTime ) {
+					Student next = q.remove();
+
+					if ( next.state == State.Sleep ) {
+						--sleeping;
+						next.state = State.Awake;
+						time = next.nextChangeTime;
+						next.nextChangeTime = State.nextStateStart( next.state, next.awake, next.sleep, next.nextChangeTime );
+					} else {
+						if ( sleeping >= sleepThreshold ) {
+							++sleeping;
+							next.state = State.Sleep;
+							time = next.nextChangeTime;
+							next.nextChangeTime = State.nextStateStart( next.state, next.awake, next.sleep, next.nextChangeTime );
+						} else {
+							time = next.nextChangeTime;
+							next.nextChangeTime = State.nextStateStart( next.state, next.awake, next.sleep, next.nextChangeTime );
+						}
+					}
+
+					q.add( next );
+					++rounds;
+				}
+			}
+
+			buffer.append( "Case " ).append( serial++ ).append( ": " );
+			if ( sleeping == 0 ) {
+				buffer.append( time ).append( '\n' );
+			} else {
+				buffer.append( -1 ).append( '\n' );
+			}
 		}
 
 		System.out.print( buffer );
@@ -37,11 +79,11 @@ class Main {
 	private static enum State {
 		Sleep, Awake;
 
-		public int nextStateStart( State cur, int awake, int sleep, int curTime ) {
-			if ( cur == State.Awake ) {
-				return curTime + sleep;
+		public static int nextStateStart( State cur, int awake, int sleep, int curTime ) {
+			if ( cur == State.Sleep ) {
+				return curTime + sleep + 1;
 			} else {
-				return curTime + awake;
+				return curTime + awake + 1;
 			}
 		}
 	}
@@ -51,10 +93,12 @@ class Main {
 		private int sleep;
 		private int nextChangeTime;
 		private State state;
+		private int initial;
 
 		public Student( int awake, int sleep, int initial ) {
 			this.awake = awake;
 			this.sleep = sleep;
+			this.initial = initial;
 
 			if ( initial <= awake ) {
 				state = State.Awake;
