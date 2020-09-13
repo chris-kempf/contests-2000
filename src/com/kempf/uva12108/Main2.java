@@ -9,7 +9,8 @@ import java.util.StringTokenizer;
 
 class Main2 {
 	private StringBuilder buffer = new StringBuilder( 16384 );
-
+  
+	//this needs to go to straight simulation
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int S;
@@ -37,27 +38,31 @@ class Main2 {
 			int rounds = 0;
 
 			while ( rounds < 10_000 && sleeping > 0 ) {
-				Student next = q.remove();
+				int currentTime = q.peek().nextChangeTime;
 
-				if ( next.state == State.Sleep ) {
-					--sleeping;
-					next.state = State.Awake;
-					time = next.nextChangeTime;
-					next.nextChangeTime = State.nextStateStart( next.state, next.awake, next.sleep, next.nextChangeTime );
-				} else {
-					if ( sleeping >= sleepThreshold ) {
-						++sleeping;
-						next.state = State.Sleep;
+				while ( q.peek().nextChangeTime == currentTime ) {
+					Student next = q.remove();
+
+					if ( next.state == State.Sleep ) {
+						--sleeping;
+						next.state = State.Awake;
 						time = next.nextChangeTime;
 						next.nextChangeTime = State.nextStateStart( next.state, next.awake, next.sleep, next.nextChangeTime );
 					} else {
-						time = next.nextChangeTime;
-						next.nextChangeTime = State.nextStateStart( next.state, next.awake, next.sleep, next.nextChangeTime );
+						if ( sleeping >= sleepThreshold ) {
+							++sleeping;
+							next.state = State.Sleep;
+							time = next.nextChangeTime;
+							next.nextChangeTime = State.nextStateStart( next.state, next.awake, next.sleep, next.nextChangeTime );
+						} else {
+							time = next.nextChangeTime;
+							next.nextChangeTime = State.nextStateStart( next.state, next.awake, next.sleep, next.nextChangeTime );
+						}
 					}
-				}
 
-				q.add( next );
-				++rounds;
+					q.add( next );
+					++rounds;
+				}
 			}
 
 			buffer.append( "Case " ).append( serial++ ).append( ": " );
