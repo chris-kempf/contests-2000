@@ -4,35 +4,69 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.PriorityQueue;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
-	//this needs to go to straight simulation
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int S;
 		int serial = 1;
 
 		while ( ( S = reader.nextInt() ) != 0 ) {
-			int time = 1;
 			Student[] ss = new Student[ S ];
 
 			for ( int s = 0; s < S; ++s ) {
 				ss[s] = new Student( reader.nextInt(), reader.nextInt(), reader.nextInt() );
 			}
 
+			int time = 1;
 			int sleepThreshold = S / 2 + 1;
 			boolean done = false;
+			Set<Integer> sleepers = new HashSet<>();
 			while ( time < 10_000 && !done ) {
+				int awake = (int) Arrays.stream( ss ).filter( s -> s.state == State.Awake ).count();
+				if ( awake == S ) {
+					done = true;
+					break;
+				}
 
+				int sleeping = 0;
+				sleepers.clear();
+				for ( int s = 0; s < S; ++s ) {
+					Student st = ss[s];
+
+					++st.timeInState;
+					if ( st.state == State.Sleep ) {
+						if ( st.timeInState > st.sleepCycle ) {
+							st.state = State.Awake;
+							st.timeInState = 1;
+						} else {
+							++sleeping;
+						}
+					} else {
+						if ( st.timeInState > st.awakeCycle ) {
+							st.timeInState = 1;
+							sleepers.add( s );
+						}
+					}
+				}
+				
+				if ( !sleepers.isEmpty() && sleeping + sleepers.size() >=  sleepThreshold ) {
+					 for ( int s : sleepers ) {
+						 ss[s].state = State.Sleep;
+					 }
+				}
+				++time;
 			}
 
 			buffer.append( "Case " ).append( serial++ ).append( ": " );
 			if ( done ) {
-				buffer.append( time ).append( '\n' );
+				buffer.append( time - 1 ).append( '\n' );
 			} else {
 				buffer.append( -1 ).append( '\n' );
 			}
