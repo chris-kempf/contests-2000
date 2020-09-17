@@ -55,18 +55,24 @@ class Main {
 						}
 					}
 				}
-				
-				if ( !sleepers.isEmpty() && sleeping + sleepers.size() >=  sleepThreshold ) {
-					 for ( int s : sleepers ) {
-						 ss[s].state = State.Sleep;
-					 }
+
+				//				if ( !sleepers.isEmpty() && sleeping + sleepers.size() >= sleepThreshold ) {
+				//					for ( int s : sleepers ) {
+				//						ss[s].state = State.Sleep;
+				//					}
+				//				}
+
+				if ( !sleepers.isEmpty() && sleeping >= sleepThreshold ) {
+					for ( int s : sleepers ) {
+						ss[s].state = State.Sleep;
+					}
 				}
 				++time;
 			}
 
 			buffer.append( "Case " ).append( serial++ ).append( ": " );
 			if ( done ) {
-				buffer.append( time - 1 ).append( '\n' );
+				buffer.append( time ).append( '\n' );
 			} else {
 				buffer.append( -1 ).append( '\n' );
 			}
