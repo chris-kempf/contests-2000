@@ -28,14 +28,14 @@ class Main {
 			int sleepThreshold = S / 2 + 1;
 			boolean done = false;
 			Set<Integer> sleepers = new HashSet<>();
-			while ( time < 10_000 && !done ) {
+			while ( time < 1_000 && !done ) {
 				int awake = (int) Arrays.stream( ss ).filter( s -> s.state == State.Awake ).count();
 				if ( awake == S ) {
 					done = true;
 					break;
 				}
 
-				int sleeping = 0;
+				int sleeping = S - awake;
 				sleepers.clear();
 				for ( int s = 0; s < S; ++s ) {
 					Student st = ss[s];
@@ -45,8 +45,6 @@ class Main {
 						if ( st.timeInState > st.sleepCycle ) {
 							st.state = State.Awake;
 							st.timeInState = 1;
-						} else {
-							++sleeping;
 						}
 					} else {
 						if ( st.timeInState > st.awakeCycle ) {
@@ -55,12 +53,6 @@ class Main {
 						}
 					}
 				}
-
-				//				if ( !sleepers.isEmpty() && sleeping + sleepers.size() >= sleepThreshold ) {
-				//					for ( int s : sleepers ) {
-				//						ss[s].state = State.Sleep;
-				//					}
-				//				}
 
 				if ( !sleepers.isEmpty() && sleeping >= sleepThreshold ) {
 					for ( int s : sleepers ) {
