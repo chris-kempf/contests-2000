@@ -26,16 +26,22 @@ class Main {
 
 			int time = 0;
 			int readings = reader.nextInt();
+			boolean monitoring = false;
 			for ( int r = 0; r < readings; ++r ) {
 				int start = time;
 				time += reader.nextInt();
+				if ( time >= delay ) {
+					time -= delay;
+					monitoring = true;
+				}
+
 				int temp = reader.nextInt();
 
-				if ( time >= delay ) {
+				if ( monitoring ) {
 					int div = time / interval;
 					int measurementTime = div * interval;
 
-					if ( measurementTime >= delay && measurementTime > start && measurementTime <= time ) {
+					if ( measurementTime == 0 || ( measurementTime > start && measurementTime <= time ) ) {
 						for ( Alert a : as ) {
 							a.measure( temp );
 						}
@@ -43,6 +49,7 @@ class Main {
 				}
 			}
 
+			buffer.append( "Case " ).append( t + 1 ).append( ": " );
 			buffer.append( String.format( "%s %s %s %s", f( as[0].triggered ), f( as[1].triggered ), f( as[2].triggered ), f( as[3].triggered ) ) )
 					.append( '\n' );
 		}
