@@ -12,14 +12,14 @@ import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
-	private static int[] capitalMasks;
+	private static int[] masks;
 
 	static {
-		capitalMasks = new int[ 20 ];
-		capitalMasks[0] = 1;
+		masks = new int[ 20 ];
+		masks[0] = 1;
 
-		for ( int i = 1; i < capitalMasks.length; ++i ) {
-			capitalMasks[i] = capitalMasks[i - 1] << 1;
+		for ( int i = 1; i < masks.length; ++i ) {
+			masks[i] = masks[i - 1] << 1;
 		}
 	}
 
@@ -51,6 +51,11 @@ class Main {
 				}
 			}
 
+			if ( N == 1 ) {
+				buffer.append( "-1\n" );
+				continue;
+			}
+
 			Set<Integer> both = new HashSet<>();
 			for ( int i = 0; i < 10; ++i ) {
 				if ( present[i + 'a'] && present[i + 'A'] ) {
@@ -64,7 +69,6 @@ class Main {
 				offlimits = new boolean[ 128 ];
 				shortest = bfs();
 			} else {
-				offlimits = new boolean[ 128 ];
 				int[] bothIdx = new int[ both.size() ];
 				int i = 0;
 				for ( int idx : both ) {
@@ -73,6 +77,18 @@ class Main {
 
 				int states = 1 << bothIdx.length;
 				for ( int s = 0; s < states; ++s ) {
+					offlimits = new boolean[ 128 ];
+
+					for ( int m = 0; m < bothIdx.length; ++m ) {
+						int idx = bothIdx[m];
+
+						if ( ( s & masks[m] ) == masks[m] ) {
+							offlimits[idx + 'A'] = true;
+						} else {
+							offlimits[idx + 'a'] = true;
+						}
+					}
+
 					int cur = bfs();
 					shortest = Math.min( cur, shortest );
 				}
@@ -81,7 +97,7 @@ class Main {
 			if ( shortest == INF ) {
 				buffer.append( -1 ).append( '\n' );
 			} else {
-				buffer.append( shortest ).append( '\n' );
+				buffer.append( shortest + 1 ).append( '\n' );
 			}
 		}
 
@@ -89,7 +105,10 @@ class Main {
 	}
 
 	private int bfs() {
-		int dist = 0;
+		if ( offlimits[graph[0][0]] ) {
+			return INF;
+		}
+		
 		int[][] dists = new int[ N ][ N ];
 		for ( int n = 0; n < N; ++n ) {
 			Arrays.fill( dists[n], INF );
@@ -106,8 +125,8 @@ class Main {
 				enqMoves( s, q );
 			}
 		}
-		
-		return dist;
+
+		return dists[N - 1][N - 1];
 	}
 
 	private boolean canMoveTo( int r, int c ) {
