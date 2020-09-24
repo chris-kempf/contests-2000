@@ -103,17 +103,24 @@ class Main {
 		if ( depth + 1 < tree.length && tree[depth + 1][idx] == '|' ) {
 			int start = idx;
 			int end = idx;
-			depth += 3;
+			depth += 2;
 
 			while ( start >= 0 && tree[depth][start] == '-' ) {
 				--start;
+			}
+			if ( start < 0 || tree[depth][start] != '-' ) {
+				++start;
 			}
 
 			while ( end < tree[depth].length && tree[depth][end] == '-' ) {
 				++end;
 			}
 
-			return new LeafRange( name, depth, Math.max( start, 0 ), Math.min( end, tree[depth].length - 1 ) );
+			if ( end == tree[depth].length || tree[depth][end] != '-' ) {
+				--end;
+			}
+
+			return new LeafRange( name, depth + 1, Math.max( start, 0 ), Math.min( end, tree[depth + 1].length - 1 ) );
 		}
 
 		return new LeafRange( name );
@@ -125,6 +132,7 @@ class Main {
 		private int start = -1;
 		private int end = -1;
 		private boolean printed;
+		private boolean closed;
 
 		public LeafRange( char name ) {
 			this.name = name;
