@@ -77,20 +77,23 @@ class Main {
 				cur.printed = true;
 			}
 
-			if ( cur.start == -1 || cur.start > cur.end ) {
-				buffer.append( ')' );
-			} else {
-				while ( cur.start <= cur.end ) {
-					if ( tree[cur.depth][cur.start] != ' ' ) {
-						LeafRange next = getLeaf( tree, cur.depth, cur.start );
-						++cur.start;
-						stack.push( cur );
-						stack.push( next );
-						break;
-					}
-
+			boolean pushedCur = false;
+			while ( cur.start != -1 && cur.start <= cur.end ) {
+				if ( tree[cur.depth][cur.start] != ' ' ) {
+					LeafRange next = getLeaf( tree, cur.depth, cur.start );
 					++cur.start;
+					stack.push( cur );
+					stack.push( next );
+					pushedCur = true;
+					break;
 				}
+
+				++cur.start;
+			}
+
+			if ( !pushedCur && !cur.closed && ( cur.start == -1 || cur.start > cur.end ) ) {
+				buffer.append( ')' );
+				cur.closed = true;
 			}
 		}
 
