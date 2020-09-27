@@ -22,7 +22,9 @@ class Main {
 
 			String line = null;
 			while ( !( line = reader.readln() ).startsWith( "#" ) ) {
-				tree.add( line );
+				if ( !line.trim().isEmpty() ) {
+					tree.add( line );
+				}
 			}
 
 			discoverTree( toGrid( tree ) );
@@ -108,6 +110,9 @@ class Main {
 			int end = idx;
 			depth += 2;
 
+			if ( depth >= tree.length ) {
+				return new LeafRange( name );
+			}
 			while ( start >= 0 && tree[depth][start] == '-' ) {
 				--start;
 			}
@@ -123,7 +128,9 @@ class Main {
 				--end;
 			}
 
-			return new LeafRange( name, depth + 1, Math.max( start, 0 ), Math.min( end, tree[depth + 1].length - 1 ) );
+			if ( depth + 1 < tree.length ) {
+				return new LeafRange( name, depth + 1, Math.max( start, 0 ), Math.min( end, tree[depth + 1].length - 1 ) );
+			}
 		}
 
 		return new LeafRange( name );
