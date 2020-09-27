@@ -105,7 +105,7 @@ class Main {
 	private LeafRange getLeaf( char[][] tree, int depth, int idx ) {
 		char name = tree[depth][idx];
 
-		if ( depth + 1 < tree.length && tree[depth + 1][idx] == '|' ) {
+		if ( depth + 1 < tree.length && idx < tree[depth + 1].length && tree[depth + 1][idx] == '|' ) {
 			int start = idx;
 			int end = idx;
 			depth += 2;
