@@ -4,6 +4,9 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
@@ -11,11 +14,32 @@ class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		Turtle[] ts = load( reader );
+		Arrays.sort( ts );
 
 		System.out.print( buffer );
 	}
 
-	private static class Turtle {
+	private Turtle[] load( InputReader reader ) {
+		List<Turtle> ts = new ArrayList<>();
+
+		while ( true ) {
+			int W = reader.nextInt();
+			int S = reader.nextInt();
+
+			if ( W == 0 && S == 0 ) {
+				break;
+			}
+
+			if ( S >= W ) {
+				ts.add( new Turtle( W, S ) );
+			}
+		}
+
+		return ts.toArray( new Turtle[ 0 ] );
+	}
+
+	private static class Turtle implements Comparable<Turtle> {
 		private long weight;
 		private long strength;
 		private long capacity;
@@ -23,8 +47,28 @@ class Main {
 		public Turtle( long weight, long strength ) {
 			this.weight = weight;
 			this.strength = strength;
-			
+
 			capacity = strength - weight;
+		}
+
+		@Override
+		public int compareTo( Turtle o ) {
+			long dif = weight - o.weight;
+
+			if ( dif < 0 ) {
+				return -1;
+			} else if ( dif > 0 ) {
+				return 1;
+			}
+
+			dif = strength - o.strength;
+			if ( dif < 0 ) {
+				return -1;
+			} else if ( dif > 0 ) {
+				return 1;
+			}
+
+			return 0;
 		}
 
 	}
