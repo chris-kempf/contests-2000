@@ -18,7 +18,7 @@ class Main {
 		int N = X.length;
 		Arrays.sort( X );
 
-		int[] W = new int[ N ];
+		long[] W = new long[ N ];
 		int[] M = new int[ N + 1 ];
 		int L = 0;
 
@@ -30,8 +30,8 @@ class Main {
 			while ( lo <= hi ) {
 				int mid = ( lo + hi ) / 2 + ( lo + hi ) % 2;
 
-				Turtle last = X[M[mid]];
-				if ( canStack( X[i], last ) ) {
+				Turtle cur = X[i];
+				if ( canStack( cur, W[L] ) ) {
 					lo = mid + 1;
 				} else {
 					hi = mid - 1;
@@ -40,19 +40,30 @@ class Main {
 			// After searching, lo is 1 greater than the
 			// length of the longest prefix of X[i]
 			int newL = lo;
-			M[newL] = i;
+
+			if ( newL == L ) {
+				long last = W[newL] - X[M[newL]].weight;
+
+				if ( last + X[i].weight < W[newL] ) {
+					M[newL] = i;
+					W[newL] = last + X[i].weight;
+					M[newL] = i;
+				}
+			}
 
 			if ( newL > L ) {
 				L = newL;
+				M[newL] = i;
+				W[newL] += X[i].weight;
 			}
 		}
 
+		buffer.append( L ).append( '\n' );
 		System.out.print( buffer );
 	}
 
-	private boolean canStack( Turtle top, Turtle base ) {
-       
-		return false;
+	private boolean canStack( Turtle t, long weightAbove ) {
+		return t.capacity >= weightAbove;
 	}
 
 	private Turtle[] load( InputReader reader ) {
@@ -93,7 +104,7 @@ class Main {
 
 		@Override
 		public int compareTo( Turtle o ) {
-			long dif = weight - o.weight;
+			long dif = capacity - o.capacity;
 
 			if ( dif < 0 ) {
 				return -1;
@@ -101,7 +112,7 @@ class Main {
 				return 1;
 			}
 
-			dif = strength - o.strength;
+			dif = weight - o.weight;
 			if ( dif < 0 ) {
 				return -1;
 			} else if ( dif > 0 ) {
@@ -110,6 +121,26 @@ class Main {
 
 			return 0;
 		}
+
+		//		@Override
+		//		public int compareTo( Turtle o ) {
+		//			long dif = weight - o.weight;
+		//
+		//			if ( dif < 0 ) {
+		//				return -1;
+		//			} else if ( dif > 0 ) {
+		//				return 1;
+		//			}
+		//
+		//			dif = strength - o.strength;
+		//			if ( dif < 0 ) {
+		//				return -1;
+		//			} else if ( dif > 0 ) {
+		//				return 1;
+		//			}
+		//
+		//			return 0;
+		//		}
 
 	}
 
