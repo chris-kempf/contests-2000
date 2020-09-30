@@ -22,7 +22,7 @@ class Main {
 		int[] M = new int[ N + 1 ];
 		int L = 0;
 
-		for ( int i = 0; i < N - 1; ++i ) {
+		for ( int i = 0; i < N; ++i ) {
 			// Binary search for the largest positive j ≤ L
 			// such that X[M[j]] <= X[i]
 			int lo = 1;
@@ -41,20 +41,19 @@ class Main {
 			// length of the longest prefix of X[i]
 			int newL = lo;
 
-			if ( newL == L ) {
+			if ( newL <= L ) {
 				long last = W[newL] - X[M[newL]].weight;
 
 				if ( last + X[i].weight < W[newL] ) {
 					M[newL] = i;
 					W[newL] = last + X[i].weight;
-					M[newL] = i;
 				}
 			}
 
 			if ( newL > L ) {
 				L = newL;
 				M[newL] = i;
-				W[newL] += X[i].weight;
+				W[newL] = W[newL - 1] + X[i].weight;
 			}
 		}
 
@@ -102,29 +101,9 @@ class Main {
 			return "Turtle [weight=" + weight + ", strength=" + strength + "]";
 		}
 
-		@Override
-		public int compareTo( Turtle o ) {
-			long dif = capacity - o.capacity;
-
-			if ( dif < 0 ) {
-				return -1;
-			} else if ( dif > 0 ) {
-				return 1;
-			}
-
-			dif = weight - o.weight;
-			if ( dif < 0 ) {
-				return -1;
-			} else if ( dif > 0 ) {
-				return 1;
-			}
-
-			return 0;
-		}
-
 		//		@Override
 		//		public int compareTo( Turtle o ) {
-		//			long dif = weight - o.weight;
+		//			long dif = capacity - o.capacity;
 		//
 		//			if ( dif < 0 ) {
 		//				return -1;
@@ -132,7 +111,7 @@ class Main {
 		//				return 1;
 		//			}
 		//
-		//			dif = strength - o.strength;
+		//			dif = weight - o.weight;
 		//			if ( dif < 0 ) {
 		//				return -1;
 		//			} else if ( dif > 0 ) {
@@ -141,6 +120,48 @@ class Main {
 		//
 		//			return 0;
 		//		}
+
+				@Override
+				public int compareTo( Turtle o ) {
+					long dif = strength - o.strength;
+		
+					if ( dif < 0 ) {
+						return -1;
+					} else if ( dif > 0 ) {
+						return 1;
+					}
+		
+					dif = weight - o.weight;
+		
+					if ( dif < 0 ) {
+						return -1;
+					} else if ( dif > 0 ) {
+						return 1;
+					}
+		
+					return 0;
+				}
+
+//		@Override
+//		public int compareTo( Turtle o ) {
+//			long dif = weight - o.weight;
+//
+//			if ( dif < 0 ) {
+//				return -1;
+//			} else if ( dif > 0 ) {
+//				return 1;
+//			}
+//
+//			dif = strength - o.strength;
+//
+//			if ( dif < 0 ) {
+//				return -1;
+//			} else if ( dif > 0 ) {
+//				return 1;
+//			}
+//
+//			return 0;
+//		}
 
 	}
 
