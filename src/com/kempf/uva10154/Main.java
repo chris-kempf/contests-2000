@@ -14,10 +14,45 @@ class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		Turtle[] ts = load( reader );
-		Arrays.sort( ts );
+		Turtle[] X = load( reader );
+		int N = X.length;
+		Arrays.sort( X );
+
+		int[] W = new int[ N ];
+		int[] M = new int[ N + 1 ];
+		int L = 0;
+
+		for ( int i = 0; i < N - 1; ++i ) {
+			// Binary search for the largest positive j ≤ L
+			// such that X[M[j]] <= X[i]
+			int lo = 1;
+			int hi = L;
+			while ( lo <= hi ) {
+				int mid = ( lo + hi ) / 2 + ( lo + hi ) % 2;
+
+				Turtle last = X[M[mid]];
+				if ( canStack( X[i], last ) ) {
+					lo = mid + 1;
+				} else {
+					hi = mid - 1;
+				}
+			}
+			// After searching, lo is 1 greater than the
+			// length of the longest prefix of X[i]
+			int newL = lo;
+			M[newL] = i;
+
+			if ( newL > L ) {
+				L = newL;
+			}
+		}
 
 		System.out.print( buffer );
+	}
+
+	private boolean canStack( Turtle top, Turtle base ) {
+       
+		return false;
 	}
 
 	private Turtle[] load( InputReader reader ) {
@@ -27,7 +62,7 @@ class Main {
 			int W = reader.nextInt();
 			int S = reader.nextInt();
 
-			if ( W == 0 && S == 0 ) {
+			if ( W == -1 && S == -1 ) {
 				break;
 			}
 
@@ -49,6 +84,11 @@ class Main {
 			this.strength = strength;
 
 			capacity = strength - weight;
+		}
+
+		@Override
+		public String toString() {
+			return "Turtle [weight=" + weight + ", strength=" + strength + "]";
 		}
 
 		@Override
