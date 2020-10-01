@@ -53,7 +53,7 @@ class Main {
 	private void getInput( String line ) {
 		String[] cs = line.split( " " );
 
-		if ( cs.length == 0 ) {
+		if ( cs.length == 0 || cs.length > 3 ) {
 			first = "";
 			num = "b";
 			sec = "";
@@ -62,13 +62,24 @@ class Main {
 			num = "b";
 			sec = "";
 		} else if ( cs.length == 2 ) {
-			first = cs[0];
-			num = "b";
+			if ( line.endsWith( " " ) ) {
+				first = cs[0];
+				num = cs[1];
+			} else {
+				first = cs[0];
+				num = "b";
+			}
 			sec = "";
 		} else {
-			first = cs[0];
-			num = cs[1];
-			sec = cs[2];
+			if ( line.endsWith( " " ) ) {
+				first = cs[0];
+				num = "b";
+				sec = "";
+			} else {
+				first = cs[0];
+				num = cs[1];
+				sec = cs[2];
+			}
 		}
 	}
 
