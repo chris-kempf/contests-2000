@@ -27,8 +27,8 @@ class Main {
 			StringCons tar = new StringCons( target );
 
 			int changes = ch.qs;
-			replaceQs( ch, tar, Con.Zero );
-			replaceQs( ch, tar, Con.One );
+			replaceQsWithProperMatch( ch, tar, Con.Zero );
+			replaceQsWithProperMatch( ch, tar, Con.One );
 
 			changes += matchTotals( ch, tar );
 
@@ -46,7 +46,7 @@ class Main {
 	private int matchTotals( StringCons ch, StringCons tar ) {
 		int changes = 0;
 		int nextMismatch = 0;
-		while ( nextMismatch < ch.cons.length) {
+		while ( nextMismatch < ch.cons.length ) {
 			nextMismatch = ch.mismatch( tar, nextMismatch );
 
 			if ( ch.ones < tar.ones && ch.cons[nextMismatch] == Con.Zero ) {
@@ -55,32 +55,31 @@ class Main {
 				ch.cons[nextMismatch] = Con.One;
 				++changes;
 			}
-			
+
 			++nextMismatch;
 		}
 
 		return changes;
 	}
 
-	private void replaceQs( StringCons ch, StringCons tar, Con replacement ) {
+	private void replaceQsWithProperMatch( StringCons ch, StringCons tar, Con replacement ) {
 		int L = ch.cons.length;
 
 		if ( ch.qs > 0 ) {
 			int chIdx = 0;
-			int targIdx = 0;
+
 			while ( ch.qs > 0 && ( replacement == Con.Zero && ch.zeros < tar.zeros ) || ( replacement == Con.One && ch.ones < tar.ones ) ) {
 				chIdx = ch.matchTarget( Con.Ques, chIdx );
-				targIdx = tar.matchTarget( replacement, chIdx );
 
-				if ( chIdx < L && targIdx < L ) {
-					--ch.qs;
-
-					if ( replacement == Con.Zero ) {
+				if ( chIdx < L ) {
+					if ( replacement == Con.Zero && tar.cons[chIdx] == Con.Zero ) {
+						--ch.qs;
 						++ch.zeros;
-						ch.cons[targIdx] = Con.Zero;
-					} else {
+						ch.cons[chIdx] = Con.Zero;
+					} else if ( replacement == Con.One && tar.cons[chIdx] == Con.One ) {
+						--ch.qs;
 						++ch.ones;
-						ch.cons[targIdx] = Con.One;
+						ch.cons[chIdx] = Con.One;
 					}
 
 					++chIdx;
