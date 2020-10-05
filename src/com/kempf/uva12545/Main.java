@@ -31,9 +31,13 @@ class Main {
 			replaceQs( ch, tar, Con.One );
 
 			changes += matchTotals( ch, tar );
-			changes += ch.totalMismatchs( tar ) / 2;
 
-			buffer.append( changes ).append( '\n' );
+			if ( ch.ones != tar.ones || ch.zeros != tar.zeros ) {
+				buffer.append( "-1\n" );
+			} else {
+				changes += ch.totalMismatchs( tar ) / 2;
+				buffer.append( changes ).append( '\n' );
+			}
 		}
 
 		System.out.print( buffer );
@@ -42,20 +46,17 @@ class Main {
 	private int matchTotals( StringCons ch, StringCons tar ) {
 		int changes = 0;
 		int nextMismatch = 0;
-		while ( ch.zeros != tar.zeros ) {
+		while ( nextMismatch < ch.cons.length) {
 			nextMismatch = ch.mismatch( tar, nextMismatch );
 
-			if ( ch.zeros < tar.zeros && ch.cons[nextMismatch] == Con.One ) {
-				++ch.zeros;
-				--ch.ones;
-				ch.cons[nextMismatch] = Con.Zero;
-				++changes;
-			} else if ( ch.ones < tar.ones && ch.cons[nextMismatch] == Con.Zero ) {
+			if ( ch.ones < tar.ones && ch.cons[nextMismatch] == Con.Zero ) {
 				++ch.ones;
 				--ch.zeros;
 				ch.cons[nextMismatch] = Con.One;
 				++changes;
 			}
+			
+			++nextMismatch;
 		}
 
 		return changes;
@@ -67,23 +68,22 @@ class Main {
 		if ( ch.qs > 0 ) {
 			int chIdx = 0;
 			int targIdx = 0;
-			while ( ch.qs > 0 && ch.zeros < tar.zeros ) {
+			while ( ch.qs > 0 && ( replacement == Con.Zero && ch.zeros < tar.zeros ) || ( replacement == Con.One && ch.ones < tar.ones ) ) {
 				chIdx = ch.matchTarget( Con.Ques, chIdx );
 				targIdx = tar.matchTarget( replacement, chIdx );
 
-				if ( chIdx < L && targIdx < L && chIdx == targIdx ) {
+				if ( chIdx < L && targIdx < L ) {
 					--ch.qs;
 
 					if ( replacement == Con.Zero ) {
 						++ch.zeros;
-						ch.cons[chIdx] = Con.Zero;
+						ch.cons[targIdx] = Con.Zero;
 					} else {
 						++ch.ones;
-						ch.cons[chIdx] = Con.One;
+						ch.cons[targIdx] = Con.One;
 					}
 
 					++chIdx;
-					++targIdx;
 				}
 			}
 		}
