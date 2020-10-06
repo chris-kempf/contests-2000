@@ -18,19 +18,21 @@ class Main {
 			String change = reader.next();
 			String target = reader.next();
 
-			if ( change.length() != target.length() ) {
+			StringCons ch = new StringCons( change );
+			StringCons tar = new StringCons( target );
+
+			if ( change.length() != target.length() || ch.ones > tar.ones ) {
 				buffer.append( -1 ).append( '\n' );
 				continue;
 			}
 
-			StringCons ch = new StringCons( change );
-			StringCons tar = new StringCons( target );
-
 			int changes = ch.qs;
 			replaceQsWithProperMatch( ch, tar, Con.Zero );
+			replaceUntilMatch( ch, tar, Con.Zero );
 			replaceQsWithProperMatch( ch, tar, Con.One );
+			replaceUntilMatch( ch, tar, Con.One );
 
-			changes += matchTotals( ch, tar );
+			changes += changeOnesToZerpsWhileMismatched( ch, tar );
 
 			if ( ch.ones != tar.ones || ch.zeros != tar.zeros ) {
 				buffer.append( "-1\n" );
@@ -43,7 +45,7 @@ class Main {
 		System.out.print( buffer );
 	}
 
-	private int matchTotals( StringCons ch, StringCons tar ) {
+	private int changeOnesToZerpsWhileMismatched( StringCons ch, StringCons tar ) {
 		int changes = 0;
 		int nextMismatch = 0;
 		while ( nextMismatch < ch.cons.length ) {
@@ -62,30 +64,47 @@ class Main {
 		return changes;
 	}
 
-	private void replaceQsWithProperMatch( StringCons ch, StringCons tar, Con replacement ) {
-		int L = ch.cons.length;
+	private void replaceUntilMatch( StringCons ch, StringCons tar, Con replacement ) {
+		int chIdx = 0;
 
-		if ( ch.qs > 0 ) {
-			int chIdx = 0;
+		while ( ch.getCount( replacement ) < tar.getCount( replacement ) && chIdx < ch.cons.length ) {
+			chIdx = ch.matchTarget( Con.Ques, chIdx );
 
-			while ( ch.qs > 0 && ( replacement == Con.Zero && ch.zeros < tar.zeros ) || ( replacement == Con.One && ch.ones < tar.ones ) ) {
-				chIdx = ch.matchTarget( Con.Ques, chIdx );
-
-				if ( chIdx < L ) {
-					if ( replacement == Con.Zero && tar.cons[chIdx] == Con.Zero ) {
-						--ch.qs;
-						++ch.zeros;
-						ch.cons[chIdx] = Con.Zero;
-					} else if ( replacement == Con.One && tar.cons[chIdx] == Con.One ) {
-						--ch.qs;
-						++ch.ones;
-						ch.cons[chIdx] = Con.One;
-					}
-
-					++chIdx;
+			if ( chIdx < ch.cons.length ) {
+				if ( replacement == Con.One ) {
+					++ch.ones;
+				} else {
+					++ch.zeros;
 				}
+
+				--ch.qs;
+				ch.cons[chIdx] = replacement;
 			}
 		}
+	}
+
+	private void replaceQsWithProperMatch( StringCons ch, StringCons tar, Con replacement ) {
+		int L = ch.cons.length;
+		int chIdx = 0;
+
+		while ( ch.qs > 0 && ch.getCount( replacement ) < tar.getCount( replacement ) && chIdx < L ) {
+			chIdx = ch.matchTarget( Con.Ques, chIdx );
+
+			if ( chIdx < L ) {
+				if ( replacement == Con.Zero && tar.cons[chIdx] == Con.Zero ) {
+					--ch.qs;
+					++ch.zeros;
+					ch.cons[chIdx] = Con.Zero;
+				} else if ( replacement == Con.One && tar.cons[chIdx] == Con.One ) {
+					--ch.qs;
+					++ch.ones;
+					ch.cons[chIdx] = Con.One;
+				}
+
+				++chIdx;
+			}
+		}
+
 	}
 
 	private static class StringCons {
@@ -96,6 +115,16 @@ class Main {
 
 		public StringCons( String s ) {
 			init( s );
+		}
+
+		public int getCount( Con type ) {
+			if ( type == Con.Zero ) {
+				return zeros;
+			} else if ( type == Con.One ) {
+				return ones;
+			} else {
+				return qs;
+			}
 		}
 
 		public int totalMismatchs( StringCons other ) {
