@@ -15,7 +15,7 @@ class Main {
 
 		for ( int t = 0; t < T; ++t ) {
 			int pies = reader.nextInt();
-			int friends = reader.nextInt();
+			int friends = reader.nextInt() + 1;
 			double[] vols = new double[ pies ];
 
 			double smallestPie = Double.MAX_VALUE;
@@ -41,6 +41,7 @@ class Main {
 			double mid = ( left + right ) / 2.0;
 
 			int s = servings( vols, mid );
+
 			if ( s < friends ) {
 				right = mid;
 			} else {
@@ -48,14 +49,14 @@ class Main {
 			}
 		}
 
-		buffer.append( String.format( "%.4f", left ) ).append( '\n' ); 
+		buffer.append( String.format( "%.4f", Math.round( left * 10000.0 ) / 10000.0 ) ).append( '\n' );
 	}
 
 	private int servings( double[] vols, double servingSize ) {
 		int s = 0;
 
 		for ( double d : vols ) {
-			s += (int) d / servingSize;
+			s += (int) ( d / servingSize );
 		}
 
 		return s;
