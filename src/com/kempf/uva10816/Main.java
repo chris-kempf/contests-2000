@@ -6,32 +6,38 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.Stack;
 import java.util.StringTokenizer;
+import java.util.stream.Collectors;
 
 class Main {
-	private static final int INF = 100;
+	private static final int INF = 10000000;
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	private Graph G;
+	private int V;
 	private int[][] temps;
 	private int[][] dists;
+	private int[] ss;
+	private int[] preds;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		int V;
 		int E;
 
 		while ( ( V = reader.nextInt() ) != -1 && ( E = reader.nextInt() ) != -1 ) {
-			int S = reader.nextInt();
-			int T = reader.nextInt();
+			int S = reader.nextInt() - 1;
+			int T = reader.nextInt() - 1;
 
 			Edge[] es = new Edge[ E ];
 			int minTemp = 10000;
 			int maxTemp = -10000;
 
 			for ( int e = 0; e < E; ++e ) {
-				es[e] = new Edge( reader.nextInt(), reader.nextInt(), (int) ( reader.nextDouble() * 10 ), (int) ( reader.nextDouble() * 10 ) );
+				es[e] = new Edge( reader.nextInt() - 1, reader.nextInt() - 1, (int) ( reader.nextDouble() * 10 ),
+						(int) ( reader.nextDouble() * 10 ) );
 
 				minTemp = Math.min( minTemp, es[e].temp );
 				maxTemp = Math.max( maxTemp, es[e].temp );
@@ -39,32 +45,68 @@ class Main {
 
 			temps = new int[ V ][ V ];
 			dists = new int[ V ][ V ];
-			bsta( V, es, minTemp, maxTemp );
+			ss = new int[ V ];
+			preds = new int[ V ];
+			bsta( S, T, V, es, minTemp, maxTemp );
 		}
 
 		System.out.print( buffer );
 	}
 
-	private void bsta( int V, Edge[] es, int minTemp, int maxTemp ) {
+	private void bsta( int S, int T, int V, Edge[] es, int minTemp, int maxTemp ) {
 		double left = minTemp;
 		double right = maxTemp;
+		int best = INF;
+		int[] bpreds = new int[ V ];
 
 		while ( Math.abs( left - right ) > 1e-2 ) {
 			double mid = ( left + right ) / 2.0;
 			buildGraph( V, es, mid );
+
+			if ( dijkstra( S, T ) != INF ) {
+				right = mid;
+				best = ss[T];
+				System.arraycopy( preds, 0, bpreds, 0, V );
+			} else {
+				left = mid;
+			}
 		}
+
+		Stack<Integer> p = path( S, T, bpreds );
+		boolean first = true;
+		while ( !p.isEmpty() ) {
+			if ( !first ) {
+				buffer.append( ' ' );
+			}
+			first = false;
+			buffer.append( p.pop() + 1 );
+		}
+		buffer.append( '\n' );
+
+		int temp = (int) Math.round( left );
+		buffer.append( String.format( "%d.%d %d.%d", best / 10, best % 10, temp / 10, temp % 10 ) ).append( '\n' );
 	}
 
-	//TODO - this is harder than i thought - if we allow a max temp of 42, then we want the shortest paths that are 42 or lower 
-	// eg. if there is a 40 deg path that is length 10, and a 20 degree path of length 25, we want the former.
+	private Stack<Integer> path( int S, int T, int[] preds ) {
+		Stack<Integer> pathStack = new Stack<Integer>();
+
+		do {
+			pathStack.add( T );
+			T = preds[T];
+		} while ( T != S );
+
+		pathStack.add( S );
+		return pathStack;
+	}
+
 	private void buildGraph( int V, Edge[] es, double maxTemp ) {
 		G = new Graph( V );
 		INF( temps );
 		INF( dists );
 
 		for ( Edge e : es ) {
-			if ( e.temp < maxTemp || Math.abs( e.temp - maxTemp ) < 1e-2 ) { // edge temps <= maxTemp
-				if ( e.temp < temps[e.v][e.w] ) {
+			if ( e.temp < maxTemp || Math.abs( e.temp - maxTemp ) < 1e-2 ) { // edge temp <= maxTemp
+				if ( e.dist < dists[e.v][e.w] ) {
 					temps[e.v][e.w] = e.temp;
 					temps[e.w][e.v] = e.temp;
 
@@ -72,9 +114,6 @@ class Main {
 					dists[e.w][e.v] = e.dist;
 
 					G.add( e.v, e.w );
-				} else if ( temps[e.v][e.w] == e.temp && e.dist < dists[e.v][e.w] ) {
-					dists[e.v][e.w] = e.dist;
-					dists[e.w][e.v] = e.dist;
 				}
 			}
 		}
@@ -84,6 +123,65 @@ class Main {
 		for ( int v = 0; v < ar.length; ++v ) {
 			Arrays.fill( ar[v], INF );
 		}
+	}
+
+	private int dijkstra( int S, int T ) {
+		Arrays.fill( ss, INF );
+		Arrays.fill( preds, -1 );
+		PathState[] vs = vs( V );
+		vs[S].dist = 0;
+
+		PriorityQueue<PathState> q = new PriorityQueue<>( Arrays.stream( vs ).collect( Collectors.toList() ) );
+		while ( !q.isEmpty() ) {
+			PathState v = q.remove();
+
+			for ( int w : G.adj( v.id ) ) {
+				int delta = dists[v.id][w] + v.dist;
+
+				if ( delta < ss[w] ) {
+					ss[w] = delta;
+
+					preds[w] = v.id;
+
+					q.remove( vs[w] );
+					vs[w].dist = delta;
+					q.add( vs[w] );
+				}
+			}
+		}
+
+		return ss[T];
+	}
+
+	private PathState[] vs( int V ) {
+		PathState[] vs = new PathState[ V ];
+
+		for ( int v = 0; v < V; ++v ) {
+			vs[v] = new PathState( v );
+		}
+
+		return vs;
+	}
+
+	private static class PathState implements Comparable<PathState> {
+		private static final int INF = 100000000;
+		private int id;
+		private int dist;
+
+		public PathState( int id ) {
+			this( id, INF );
+		}
+
+		public PathState( int id, int dist ) {
+			this.id = id;
+			this.dist = dist;
+		}
+
+		@Override
+		public int compareTo( PathState o ) {
+			return Integer.compare( dist, o.dist );
+		}
+
 	}
 
 	private static class Edge {
@@ -107,6 +205,7 @@ class Main {
 		@SuppressWarnings( "unchecked" )
 		public Graph( int V ) {
 			adj = new Set[ V ];
+
 			for ( int v = 0; v < V; ++v ) {
 				adj[v] = new HashSet<Integer>();
 			}
