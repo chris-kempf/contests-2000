@@ -10,7 +10,6 @@ import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.Stack;
 import java.util.StringTokenizer;
-import java.util.stream.Collectors;
 
 class Main {
 	private static final int INF = 10000000;
@@ -18,8 +17,6 @@ class Main {
 
 	private Graph G;
 	private int V;
-	private int[][] temps;
-	private int[][] dists;
 	private int[] ss;
 	private int[] preds;
 
@@ -43,8 +40,6 @@ class Main {
 				maxTemp = Math.max( maxTemp, es[e].temp );
 			}
 
-			temps = new int[ V ][ V ];
-			dists = new int[ V ][ V ];
 			ss = new int[ V ];
 			preds = new int[ V ];
 			bsta( S, T, V, es, minTemp, maxTemp );
@@ -54,21 +49,22 @@ class Main {
 	}
 
 	private void bsta( int S, int T, int V, Edge[] es, int minTemp, int maxTemp ) {
-		double left = minTemp;
-		double right = maxTemp;
+		int left = minTemp;
+		int right = maxTemp;
 		int best = INF;
 		int[] bpreds = new int[ V ];
+		buildGraph( V, es );
 
-		while ( Math.abs( left - right ) > 1e-2 ) {
-			double mid = ( left + right ) / 2.0;
-			buildGraph( V, es, mid );
+		while ( left <= right ) {
+			int mid = ( left + right ) / 2;
+			int temp = mid;
 
-			if ( dijkstra( S, T ) != INF ) {
-				right = mid;
+			if ( dijkstra( S, T, temp ) != INF ) {
+				right = mid - 1;
 				best = ss[T];
 				System.arraycopy( preds, 0, bpreds, 0, V );
 			} else {
-				left = mid;
+				left = mid + 1;
 			}
 		}
 
@@ -99,55 +95,48 @@ class Main {
 		return pathStack;
 	}
 
-	private void buildGraph( int V, Edge[] es, double maxTemp ) {
+	private void buildGraph( int V, Edge[] es ) {
 		G = new Graph( V );
-		INF( temps );
-		INF( dists );
 
 		for ( Edge e : es ) {
-			if ( e.temp < maxTemp || Math.abs( e.temp - maxTemp ) < 1e-2 ) { // edge temp <= maxTemp
-				if ( e.dist < dists[e.v][e.w] ) {
-					temps[e.v][e.w] = e.temp;
-					temps[e.w][e.v] = e.temp;
-
-					dists[e.v][e.w] = e.dist;
-					dists[e.w][e.v] = e.dist;
-
-					G.add( e.v, e.w );
-				}
-			}
+			G.add( e );
 		}
 	}
 
-	private void INF( int[][] ar ) {
-		for ( int v = 0; v < ar.length; ++v ) {
-			Arrays.fill( ar[v], INF );
-		}
-	}
-
-	private int dijkstra( int S, int T ) {
+	private int dijkstra( int S, int T, int maxTemp ) {
 		Arrays.fill( ss, INF );
 		Arrays.fill( preds, -1 );
 		PathState[] vs = vs( V );
 		vs[S].dist = 0;
+		boolean[] seen = new boolean[ V ];
 
-		PriorityQueue<PathState> q = new PriorityQueue<>( Arrays.stream( vs ).collect( Collectors.toList() ) );
+		PriorityQueue<PathState> q = new PriorityQueue<>();
+		q.add( vs[S] );
+
 		while ( !q.isEmpty() ) {
 			PathState v = q.remove();
 
-			for ( int w : G.adj( v.id ) ) {
-				int delta = dists[v.id][w] + v.dist;
+			if ( seen[v.id] ) {
+				continue;
+			}
 
-				if ( delta < ss[w] ) {
-					ss[w] = delta;
+			for ( Edge e : G.adj( v.id ) ) {
+				int w = e.other( v.id );
 
-					preds[w] = v.id;
+				if ( e.temp <= maxTemp ) { // edge temp <= maxTemp
+					int delta = e.dist + v.dist;
 
-					q.remove( vs[w] );
-					vs[w].dist = delta;
-					q.add( vs[w] );
+					if ( delta < ss[w] ) {
+						ss[w] = delta;
+						preds[w] = v.id;
+
+						vs[w].dist = delta;
+						q.add( vs[w] );
+					}
 				}
 			}
+
+			seen[v.id] = true;
 		}
 
 		return ss[T];
@@ -197,26 +186,30 @@ class Main {
 			this.dist = dist;
 		}
 
+		public int other( int from ) {
+			return from == v ? w : v;
+		}
+
 	}
 
 	private static class Graph {
-		private Set<Integer>[] adj;
+		private Set<Edge>[] adj;
 
 		@SuppressWarnings( "unchecked" )
 		public Graph( int V ) {
 			adj = new Set[ V ];
 
 			for ( int v = 0; v < V; ++v ) {
-				adj[v] = new HashSet<Integer>();
+				adj[v] = new HashSet<Edge>();
 			}
 		}
 
-		public void add( int v, int w ) {
-			adj[v].add( w );
-			adj[w].add( v );
+		public void add( Edge e ) {
+			adj[e.v].add( e );
+			adj[e.w].add( e );
 		}
 
-		public Set<Integer> adj( int v ) {
+		public Set<Edge> adj( int v ) {
 			return adj[v];
 		}
 	}
