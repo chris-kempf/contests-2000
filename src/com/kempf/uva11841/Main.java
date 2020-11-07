@@ -26,7 +26,14 @@ class Main {
 
 		int order;
 		int E;
-		while ( ( order = reader.nextInt() ) != 0 && ( E = reader.nextInt() ) != 0 ) {
+		while ( true ) {
+			order = reader.nextInt();
+			E = reader.nextInt();
+
+			if ( order == 0 && E == 0 ) {
+				break;
+			}
+
 			maxCoord = 0;
 
 			cToV = new HashMap<>();
