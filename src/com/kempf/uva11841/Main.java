@@ -4,26 +4,151 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.Map;
+import java.util.Queue;
 import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private int maxCoord;
+	private Map<Coord, Integer> cToV;
+	private Map<Integer, Coord> vToC;
+	private Graph G;
+	private int V;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 
-		int V;
+		int order;
 		int E;
-		while ( ( V = reader.nextInt() ) != 0 && ( E = reader.nextInt() ) != 0 ) {
+		while ( ( order = reader.nextInt() ) != 0 && ( E = reader.nextInt() ) != 0 ) {
+			maxCoord = 0;
 
+			cToV = new HashMap<>();
+			vToC = new HashMap<>();
+			Set<Coord> processed = new HashSet<>();
+			Set<Coord> adj = new HashSet<>();
+
+			V = vs( order + 1 );
+			Queue<Coord> q = new LinkedList<>();
+			q.add( new Coord( 0, 0, order ) );
+			G = new Graph( V );
+
+			while ( !q.isEmpty() ) {
+				Coord cur = q.remove();
+
+				if ( processed.contains( cur ) ) {
+					continue;
+				}
+
+				processed.add( cur );
+				int v = id( cur, cToV );
+				vToC.put( v, cur );
+				cur.collectAdjacent( adj, order );
+				for ( Coord c : adj ) {
+					if ( processed.contains( c ) ) {
+						continue;
+					}
+
+					int w = id( c, cToV );
+					vToC.put( w, c );
+					G.addEdge( v, w );
+
+					q.add( c );
+				}
+			}
+
+			Set<Coord> benny = new HashSet<>();
+			for ( int e = 0; e < E; ++e ) {
+				benny.add( new Coord( reader.nextInt(), reader.nextInt(), reader.nextInt() ) );
+			}
+
+			buffer.append( bennyWins( benny ) ? "Benny" : "Willy" ).append( '\n' );
 		}
+
 		System.out.print( buffer );
 	}
 
+	private boolean bennyWins( Set<Coord> benny ) {
+		boolean[] seen = new boolean[ V ];
+		Queue<Integer> q = new LinkedList<>();
+		Set<Coord> connected = new HashSet<>();
+
+		for ( int v = 0; v < V; ++v ) {
+			if ( !seen[v] && benny.contains( vToC.get( v ) ) ) {
+				connected.clear();
+				q.add( v );
+
+				while ( !q.isEmpty() ) {
+					int cur = q.remove();
+					seen[cur] = true;
+					connected.add( vToC.get( cur ) );
+
+					for ( int w : G.adjs( cur ) ) {
+						if ( !seen[w] && benny.contains( vToC.get( w ) ) ) {
+							q.add( w );
+						}
+					}
+				}
+			}
+
+			int[] cts = sideCounts( connected );
+			int sides = Arrays.stream( cts ).sum();
+			if ( sides == 3 ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private int[] sideCounts( Set<Coord> connected ) {
+		int[] cts = new int[ 3 ];
+
+		for ( Coord c : connected ) {
+			if ( c.isRight() ) {
+				cts[0] = 1;
+			}
+
+			if ( c.isLeft() ) {
+				cts[1] = 1;
+			}
+
+			if ( c.isBottom() ) {
+				cts[2] = 1;
+			}
+		}
+
+		return cts;
+	}
+
+	private int id( Coord c, Map<Coord, Integer> cToV ) {
+		Integer id = cToV.get( c );
+
+		if ( id == null ) {
+			cToV.put( c, maxCoord++ );
+		}
+
+		return cToV.get( c );
+	}
+
+	private int vs( int order ) {
+		return order * ( order + 1 ) / 2;
+	}
+
 	private static class Coord {
-		private Owner owner;
+		private static final int[][] deltas = new int[][] { new int[] { -1, 0, 1 },
+				new int[] { 0, -1, 1 },
+				new int[] { 1, -1, 0 },
+				new int[] { 1, 0, -1 },
+				new int[] { 0, 1, -1 },
+				new int[] { -1, 1, 0 } };
+
 		private int x;
 		private int y;
 		private int z;
@@ -46,10 +171,48 @@ class Main {
 			return z == 0;
 		}
 
-	}
+		public void collectAdjacent( Set<Coord> adj, int order ) {
+			adj.clear();
 
-	private static enum Owner {
-		Benny, Willy;
+			for ( int i = 0; i < deltas.length; ++i ) {
+				Coord next = new Coord( x + deltas[i][0], y + deltas[i][1], z + deltas[i][2] );
+
+				if ( next.x < 0 || next.y < 0 || next.z < 0 || next.x > order || next.y > order || next.z > order ) {
+					continue;
+				}
+
+				adj.add( next );
+			}
+		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + x;
+			result = prime * result + y;
+			result = prime * result + z;
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			Coord other = (Coord) obj;
+			if ( x != other.x )
+				return false;
+			if ( y != other.y )
+				return false;
+			if ( z != other.z )
+				return false;
+			return true;
+		}
+
 	}
 
 	private int dfs( Graph G, int v, int[] seen, int id ) {
@@ -89,24 +252,6 @@ class Main {
 		public Set<Integer> adjs( int v ) {
 			return adjs[v];
 		}
-	}
-
-	private static class Point {
-		private int x;
-		private int y;
-
-		public Point( int x, int y ) {
-			this.x = x;
-			this.y = y;
-		}
-
-		public double dist( Point other ) {
-			int xDelta = x - other.x;
-			int yDelta = y - other.y;
-
-			return Math.sqrt( xDelta * xDelta + yDelta * yDelta );
-		}
-
 	}
 
 	public static void main( String args[] ) throws IOException {
