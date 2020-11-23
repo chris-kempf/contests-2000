@@ -15,35 +15,53 @@ class Main {
 
 		for ( int t = 0; t < T; ++t ) {
 			String num = reader.readln();
-			int nextOcto = nextOcto( num, 0 );
 
+			if ( num.trim().isEmpty() ) {
+				buffer.append( "yes\n" );
+				continue;
+			}
+
+			int nextOcto = nextOcto( num, 0 );
 			if ( nextOcto != -1 ) {
 				boolean valid = true;
-				int baseInt = 1;
+				String base = num.substring( 0, nextOcto );
 
-				while ( nextOcto != -1 ) {
-					String base = num.substring( 0, nextOcto );
-
-					if ( isNum( base ) ) {
-						baseInt = Integer.parseInt( base );
-
-						if ( baseInt > 16 ) {
-							valid = false;
-							break;
-						}
-					} else {
-						valid = false;
-						break;
-					}
-
-					int closingOct = num.indexOf( '#', nextOcto + 1 );
-					if ( closingOct == -1 ) {
-						valid = false;
-						break;
-					}
+				if ( !isValidNum( base, 10 ) ) {
+					buffer.append( "no\n" );
+					continue;
 				}
+
+				int baseInt = Integer.parseInt( base );
+				while ( num.length() > 0 ) {
+					if ( baseInt < 2 || baseInt > 16 ) {
+						valid = false;
+						break;
+					}
+
+					int closingOcto = num.indexOf( '#', nextOcto + 1 );
+					if ( closingOcto == -1 ) {
+						valid = false;
+						break;
+					}
+
+					String number = num.substring( nextOcto + 1, closingOcto );
+					if ( !isValidNum( number, baseInt ) ) {
+						valid = false;
+						break;
+					}
+
+					try {
+						baseInt = Integer.parseInt( number, baseInt );
+					} catch ( Throwable ex ) {
+						baseInt = 17;
+					}
+					num = num.substring( closingOcto + 1 );
+					nextOcto = num.indexOf( '#' );
+				}
+
+				buffer.append( valid ? "yes" : "no" ).append( '\n' );
 			} else {
-				if ( isNum( num ) ) {
+				if ( isValidNum( num, 10 ) ) {
 					buffer.append( "yes\n" );
 				} else {
 					buffer.append( "no\n" );
@@ -54,8 +72,49 @@ class Main {
 		System.out.print( buffer );
 	}
 
-	private boolean isNum( String num ) {
-		return num.matches( "^\\d*$" );
+	private boolean isValidNum( String num, int base ) {
+		if ( num.length() == 0 || base < 2 || base > 16 ) {
+			return false;
+		}
+
+		return num.matches( getBaseRegex( base ) );
+	}
+
+	private String getBaseRegex( int base ) {
+		switch ( base ) {
+			case 2 :
+				return "^[0-1]*$";
+			case 3 :
+				return "^[0-2]*$";
+			case 4 :
+				return "^[0-3]*$";
+			case 5 :
+				return "^[0-4]*$";
+			case 6 :
+				return "^[0-5]*$";
+			case 7 :
+				return "^[0-6]*$";
+			case 8 :
+				return "^[0-7]*$";
+			case 9 :
+				return "^[0-8]*$";
+			case 10 :
+				return "^[0-9]*$";
+			case 11 :
+				return "^[0-9a]*$";
+			case 12 :
+				return "^[0-9a-b]*$";
+			case 13 :
+				return "^[0-9a-c]*$";
+			case 14 :
+				return "^[0-9a-d]*$";
+			case 15 :
+				return "^[0-9a-e]*$";
+			case 16 :
+				return "^[0-9a-f]*$";
+			default:
+				return null;
+		}
 	}
 
 	private int nextOcto( String str, int start ) {
